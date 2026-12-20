@@ -99,6 +99,9 @@
             "height": 256
           }
         }
+      },
+      "codeReport": {
+        "allowed": true
       }
     }
   ]

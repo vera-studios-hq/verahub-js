@@ -1,0 +1,8 @@
+{
+  "type": "/problems/already-reported",
+  "code": "already-reported",
+  "title": "Conflict",
+  "status": 409,
+  "detail": "This coupon code was reported within the last 24 hours; nothing was stored.",
+  "nextReportAt": "2026-12-08T18:05:00.000Z"
+}

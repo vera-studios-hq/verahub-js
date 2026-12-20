@@ -1,5 +1,6 @@
 import type { Clock } from "../internal/clock.ts";
 import { randomId } from "../internal/platform.ts";
+import { codePoints } from "../internal/session.ts";
 import type { HttpRequest, HttpResponse, Transport } from "../internal/transport.ts";
 import { parseDate } from "../internal/wire.ts";
 import type { RevealUnavailableReason } from "../models.ts";
@@ -62,6 +63,17 @@ function withPreviewCode(couponCode: JsonObject): JsonObject {
 
 function couponIdOf(couponCode: JsonObject): unknown {
   return isObject(couponCode["coupon"]) ? couponCode["coupon"]["id"] : undefined;
+}
+
+/** A comment as VeraHub takes it: at most 500 code points, with the line feed as its only control character. */
+function isValidComment(comment: string): boolean {
+  return (
+    codePoints(comment) <= 500 &&
+    Array.from(comment).every((character) => {
+      const code = character.codePointAt(0) ?? 0;
+      return character === "\n" || !(code <= 0x1f || (code >= 0x7f && code <= 0x9f));
+    })
+  );
 }
 
 /** The path below `/v1/me` and the query of a request's URL; the preview needs no `URL`. */
@@ -129,6 +141,7 @@ export class PreviewTransport {
     } catch {
       body = null;
     }
+    this.reopenCodeReports();
     const hasKinds = Object.keys(request.headers).some((name) => name.toLowerCase() === "verahub-benefit-kinds");
     // As the API does, a request without the benefit kinds is refused.
     const [status, answer] = hasKinds
@@ -210,6 +223,15 @@ export class PreviewTransport {
         return typeof body?.["couponId"] === "string"
           ? this.revealCoupon(body["couponId"])
           : problem("request-invalid");
+      case "POST coupon-codes/*/reports": {
+        // As the API checks it, before the coupon code: a string of at most 500 code points as sent,
+        // whose only control character is the line feed.
+        const comment = body?.["comment"];
+        if (comment !== undefined && (typeof comment !== "string" || !isValidComment(comment))) {
+          return problem("request-invalid");
+        }
+        return this.reportCouponCode(id, comment);
+      }
       case "PUT consent": {
         const analytics = body?.["analytics"];
         const personalisation = body?.["personalisation"];
@@ -233,6 +255,54 @@ export class PreviewTransport {
         return [204, null];
       default:
         return [404, { type: "about:blank", title: "Not Found", status: 404 }];
+    }
+  }
+
+  /**
+   * A code report as a deployment answers it: once per coupon code in 24 hours, not for an expired
+   * one; the coupon code's `codeReport` then says when it can be reported again.
+   */
+  private reportCouponCode(id: string, comment: string | undefined): [number, JsonObject | null] {
+    const couponCode = this.couponCodes.find((candidate) => candidate["id"] === id);
+    if (couponCode === undefined) {
+      return problem("coupon-code-not-found");
+    }
+    if (couponCode["expired"] === true) {
+      return problem("coupon-code-expired");
+    }
+    const now = this.clock.now();
+    const blocked = isObject(couponCode["codeReport"]) ? couponCode["codeReport"]["nextReportAt"] : undefined;
+    const until = typeof blocked === "string" ? parseDate(blocked) : null;
+    if (until !== null && until.getTime() > now) {
+      const [status, answer] = problem("already-reported");
+      return [status, { ...answer, nextReportAt: blocked }];
+    }
+    const nextReportAt = new Date(now + DAY_MS).toISOString();
+    couponCode["codeReport"] = { allowed: false, nextReportAt };
+    // Stored trimmed, and an empty or blank comment as none.
+    const trimmed = comment?.trim() ?? "";
+    return [
+      201,
+      {
+        id: randomId(),
+        couponCodeId: id,
+        ...(trimmed === "" ? {} : { comment: trimmed }),
+        createdAt: new Date(now).toISOString(),
+        nextReportAt,
+      },
+    ];
+  }
+
+  /** Turns each coupon code whose report window has passed reportable again, as a deployment shows it. */
+  private reopenCodeReports(): void {
+    const now = this.clock.now();
+    for (const couponCode of this.couponCodes) {
+      const state = couponCode["codeReport"];
+      const until =
+        isObject(state) && typeof state["nextReportAt"] === "string" ? parseDate(state["nextReportAt"]) : null;
+      if (until !== null && until.getTime() <= now) {
+        couponCode["codeReport"] = { allowed: true };
+      }
     }
   }
 

@@ -204,4 +204,62 @@ describe("the preview", () => {
     expect(server.sentViews.map((view) => view.offerId)).toEqual([offer.id]);
     server.client.signOut();
   });
+
+  it("answers a code report once a day, as a deployment does", async () => {
+    const server = preview();
+    const { client } = server;
+    const [held] = await client.couponCodes().loadNext();
+    if (held === undefined) {
+      throw new Error("no sample coupon code");
+    }
+    expect(held.codeReport?.isAllowed).toBe(true);
+
+    const result = await client.reportCouponCode(held, "  Not valid at checkout. ");
+    if (result.type !== "reported") {
+      throw new Error(`expected reported, got ${result.type}`);
+    }
+    const { report } = result;
+    expect(report.couponCodeId).toBe(held.id);
+    expect(report.comment).toBe("Not valid at checkout.");
+    expect(report.nextReportAt.getTime() - report.createdAt.getTime()).toBe(24 * 3600 * 1000);
+
+    const after = await client.couponCode(held.id);
+    expect(after.codeReport).toEqual({ isAllowed: false, nextReportAt: report.nextReportAt });
+    expect(await client.reportCouponCode(held)).toEqual({ type: "alreadyReported", nextReportAt: report.nextReportAt });
+
+    // A comment VeraHub refuses fails before the coupon code is looked up, as on a deployment:
+    // 501 code points as sent, though 500 after trimming; a tab; a carriage return.
+    for (const comment of [`${"😀".repeat(500)} `, "a\tb", "line\r\n", "a\u0000b", "a\u007fb", "a\u0085b"]) {
+      const error = await veraHubError(() => client.reportCouponCode("nope", comment));
+      expect(error.kind).toBe("unexpected");
+      expect(error.status).toBe(400);
+    }
+    const offer = await firstOffer(server);
+    const revealed = await client.reveal(offer.coupons[1]!);
+    if (revealed.type !== "revealed") {
+      throw new Error("expected a new code");
+    }
+    expect((await client.reportCouponCode(revealed.couponCode, `${"😀".repeat(498)}\u00a0\n`)).type).toBe("reported");
+    expect((await veraHubError(() => client.reportCouponCode("nope"))).kind).toBe("couponCodeNotFound");
+  });
+
+  it("lets a reported code be reported again after a day", async () => {
+    const clock = new RunawayClock();
+    const server = preview({ consent: { analytics: false, personalisation: false } }, clock);
+    const [held] = await server.client.couponCodes().loadNext();
+    if (held === undefined) {
+      throw new Error("no sample coupon code");
+    }
+    const first = await server.client.reportCouponCode(held);
+
+    await clock.sleep(24 * 3600 * 1000);
+
+    expect((await server.client.couponCode(held.id)).codeReport).toEqual({ isAllowed: true, nextReportAt: null });
+    const second = await server.client.reportCouponCode(held);
+    if (first.type !== "reported" || second.type !== "reported") {
+      throw new Error("expected two stored reports");
+    }
+    expect(second.report.nextReportAt.getTime()).toBeGreaterThan(first.report.nextReportAt.getTime());
+    server.client.signOut();
+  });
 });

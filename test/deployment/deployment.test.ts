@@ -48,6 +48,27 @@ async function whereBuilt(method: string, path: string, body: () => Promise<void
   }
 }
 
+/**
+ * A report of a code the new user holds: stored once, then refused for 24 hours, which the coupon
+ * code shows. Dev and the sandbox store reports without notifying anyone.
+ */
+async function reportACode(walker: VeraHubClient, couponCodeId: string): Promise<void> {
+  const before = await walker.couponCode(couponCodeId);
+  expect(before.codeReport?.isAllowed).toBe(true);
+  const result = await walker.reportCouponCode(before, "  SDK test run: the code works; please ignore.  ");
+  if (result.type !== "reported") {
+    throw new Error(`The first report of ${couponCodeId} answered ${JSON.stringify(result)}`);
+  }
+  expect(result.report.couponCodeId).toBe(couponCodeId);
+  expect(result.report.comment).toBe("SDK test run: the code works; please ignore.");
+  const after = await walker.couponCode(couponCodeId);
+  expect(after.codeReport).toEqual({ isAllowed: false, nextReportAt: result.report.nextReportAt });
+  expect(await walker.reportCouponCode(couponCodeId)).toEqual({
+    type: "alreadyReported",
+    nextReportAt: result.report.nextReportAt,
+  });
+}
+
 function paths(spec: unknown): string {
   return JSON.stringify(typeof spec === "object" && spec !== null && "paths" in spec ? spec.paths : null);
 }
@@ -207,5 +228,9 @@ async function walkTheCatalogue(walker: VeraHubClient): Promise<void> {
       const couponCodes: CouponCode[] = await all(walker.couponCodes());
       expect(new Set(couponCodes.map((couponCode) => couponCode.id))).toEqual(held);
     });
+    const [reported] = [...held].toSorted();
+    if (reported !== undefined) {
+      await whereBuilt("POST", "/v1/me/coupon-codes/{couponCodeId}/reports", () => reportACode(walker, reported));
+    }
   });
 }

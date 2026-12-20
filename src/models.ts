@@ -162,6 +162,12 @@ export interface CouponCode {
   readonly coupon: CouponCodeCoupon;
   /** The offer it came from. */
   readonly offer: CouponCodeOffer;
+  /**
+   * Whether the user can report now that the code did not work at the brand's shop
+   * (`client.reportCouponCode(…)`); `null` when VeraHub's answer did not say,
+   * or said it in a way this SDK version cannot read.
+   */
+  readonly codeReport: CodeReportState | null;
 }
 
 /** The coupon a coupon code came from. */
@@ -212,3 +218,57 @@ export type RevealResult =
  * - `other`: a reason this SDK version does not know; treat it like `notAvailable`.
  */
 export type RevealUnavailableReason = "soldOut" | "quotaReached" | "notAvailable" | "other";
+
+/**
+ * A report that a coupon code did not work at the brand's shop, which VeraHub stored. Someone at
+ * VeraHub follows it up; the app gets no follow-up status.
+ */
+export interface CodeReport {
+  readonly id: string;
+  /** The coupon code reported. */
+  readonly couponCodeId: string;
+  /** The comment as VeraHub stored it: trimmed; `null` when the user wrote none. */
+  readonly comment: string | null;
+  /** When the report was made. */
+  readonly createdAt: Date;
+  /** When the coupon code can be reported again, 24 hours after this report. */
+  readonly nextReportAt: Date;
+}
+
+/**
+ * What reporting a coupon code gave, from `client.reportCouponCode(…)`. Thank the user for
+ * `reported` and `alreadyReported` alike, or say for the latter that the code was reported today;
+ * neither is an error.
+ *
+ * - `reported`: VeraHub stored the report.
+ * - `alreadyReported`: the code was reported within the last 24 hours, by this or another device of
+ *   the user; nothing was stored now. It can be reported again at `nextReportAt`. A retry after a
+ *   lost answer also gives it, for the report the lost answer stored, so thank the user alike.
+ * - `expired`: the code has expired, so it cannot be reported. Hide the report for expired codes
+ *   ({@link CouponCode.isExpired}).
+ * - `notAllowed`: VeraHub refused the report for a reason this SDK version does not know, as
+ *   {@link CodeReportState.isAllowed} can be `false` for; nothing was stored. Disable the report.
+ *   It catches every such refusal, and a later version can tell a specific one apart.
+ *
+ * While the SDK's version is `0.x`, a minor version can add a type here; whether it stays closed is
+ * decided before `1.0`.
+ */
+export type CodeReportResult =
+  | { readonly type: "reported"; readonly report: CodeReport }
+  | { readonly type: "alreadyReported"; readonly nextReportAt: Date }
+  | { readonly type: "expired" }
+  | { readonly type: "notAllowed" };
+
+/**
+ * Whether a coupon code can be reported now, from {@link CouponCode.codeReport}. Offer the report
+ * at the code, and disable it while `isAllowed` is `false`; hide it for an expired code.
+ */
+export interface CodeReportState {
+  /**
+   * Whether the user can report the code now: `false` for an expired code and within 24 hours of
+   * its last report, and possibly for other reasons later. Read it rather than working it out.
+   */
+  readonly isAllowed: boolean;
+  /** While a report of the last 24 hours blocks a new one: when the code can be reported again. */
+  readonly nextReportAt: Date | null;
+}

@@ -1,4 +1,5 @@
 import type { VeraHubEnvironment, VeraHubLogLevel } from "./environment.ts";
+import { VeraHubError } from "./errors.ts";
 import { dependenciesOf } from "./internal/dependencies.ts";
 import { EventPipeline } from "./internal/event-pipeline.ts";
 import { Log } from "./internal/log.ts";
@@ -8,6 +9,7 @@ import * as wire from "./internal/wire.ts";
 import type {
   BenefitKind,
   CategorySummary,
+  CodeReportResult,
   Consent,
   Coupon,
   CouponCode,
@@ -198,9 +200,9 @@ export class VeraHubClient {
    * holds a code of returns that code, so a repeated or retried reveal never gives a second one.
    */
   async reveal(coupon: Coupon | string): Promise<RevealResult> {
-    const couponId = checkedId(typeof coupon === "string" ? coupon : coupon.id, "couponNotFound", false);
+    const couponId = checkedId(idOf(coupon), "couponNotFound", false);
     // A coupon is the app's data by now: a feedId VeraHub would refuse is left out.
-    const feedId = typeof coupon === "string" ? null : passedFeedId(coupon.feedId);
+    const feedId = typeof coupon === "object" && coupon !== null ? passedFeedId(coupon.feedId) : null;
     const body = feedId === null ? { couponId } : { couponId, feedId };
     const endpoint = { method: "POST", path: ["coupon-codes"], body: () => body } as const;
     let received;
@@ -232,6 +234,64 @@ export class VeraHubClient {
       );
       return { items: page.items, next: page.nextCursor };
     });
+  }
+
+  /**
+   * Reports that a coupon code did not work at the brand's shop, with the user's comment, if they
+   * wrote one. Takes a {@link CouponCode} or a coupon code's id, such as one your app stored; an id
+   * the user holds no coupon code with rejects as `couponCodeNotFound`. Someone at VeraHub follows
+   * the report up; the app gets no follow-up status.
+   *
+   * Offer it as a button at the code, disabled while {@link CouponCode.codeReport} is not allowed
+   * and hidden for expired codes, then thank the user. A code can be reported once in 24 hours: a
+   * further report is `alreadyReported`, not an error.
+   *
+   * @param comment What the user says about the code, as they typed it: at most 500 Unicode code
+   *   points (`[...comment].length`) as passed, with the line feed as its only control character;
+   *   tabs, carriage returns, and other control characters are refused. VeraHub refuses a comment
+   *   that breaks these rules, which rejects as `unexpected`; a comment that is not a string
+   *   rejects as `unexpected` without a request. VeraHub stores it trimmed, and an empty or blank
+   *   one as none.
+   */
+  async reportCouponCode(couponCode: CouponCode | string, comment?: string | null): Promise<CodeReportResult> {
+    const id = checkedId(idOf(couponCode), "couponCodeNotFound");
+    if (comment !== undefined && comment !== null && typeof comment !== "string") {
+      // A JavaScript app can pass any value: only a string, which the spec names, leaves the device.
+      throw new VeraHubError("unexpected", "The comment of a code report must be a string; nothing was sent.");
+    }
+    const body = comment === undefined || comment === null ? {} : { comment };
+    const endpoint = { method: "POST", path: ["coupon-codes", id, "reports"], body: () => body } as const;
+    let received;
+    try {
+      received = await this.session.answerOrProblem(endpoint);
+    } catch (error) {
+      if (!(error instanceof Problem)) {
+        throw error;
+      }
+      if (error.status !== 409) {
+        throw this.session.error(error);
+      }
+      switch (error.code ?? "") {
+        case "coupon-code-expired":
+          return { type: "expired" };
+        case "already-reported": {
+          // The session logged the answer already.
+          const nextReportAt = wire.alreadyReportedUntil(error.body);
+          if (nextReportAt === null) {
+            throw new VeraHubError("unexpected", "VeraHub answered already-reported without a readable nextReportAt.", {
+              requestId: error.requestId,
+              status: error.status,
+              problemCode: error.code,
+            });
+          }
+          return { type: "alreadyReported", nextReportAt };
+        }
+        default:
+          // A refusal this version does not know, as for reveals.
+          return { type: "notAllowed" };
+      }
+    }
+    return { type: "reported", report: this.session.read(endpoint, received.body, (json) => wire.codeReport(json)) };
   }
 
   /** One of the user's coupon codes by its id, such as one your app stored. */
@@ -289,6 +349,14 @@ export class VeraHubClient {
     }
     void this.pipeline.flush();
   }
+}
+
+/**
+ * The id of an object the client returned, or the id passed instead. A JavaScript app can pass any
+ * value: one that is neither goes to `checkedId`, which rejects it as not found without a request.
+ */
+function idOf(value: { readonly id: string } | string): unknown {
+  return typeof value === "object" && value !== null ? value.id : value;
 }
 
 /** A `feedId` the app passed: left out when VeraHub would refuse it, so a stored value never fails the call. */

@@ -2,6 +2,14 @@
 
 /** The shared fixtures, by their path below `fixtures/` without `.json`. */
 export const fixtures: Readonly<Record<string, unknown>> = {
+  "problems/already-reported": {
+    "type": "/problems/already-reported",
+    "code": "already-reported",
+    "title": "Conflict",
+    "status": 409,
+    "detail": "This coupon code was reported within the last 24 hours; nothing was stored.",
+    "nextReportAt": "2026-12-08T18:05:00.000Z"
+  },
   "problems/body-charset-unsupported": {
     "type": "about:blank",
     "title": "Unsupported Media Type",
@@ -19,6 +27,13 @@ export const fixtures: Readonly<Record<string, unknown>> = {
     "title": "Payload Too Large",
     "status": 413,
     "detail": "request entity too large"
+  },
+  "problems/coupon-code-expired": {
+    "type": "/problems/coupon-code-expired",
+    "code": "coupon-code-expired",
+    "title": "Conflict",
+    "status": 409,
+    "detail": "This coupon code has expired, so it cannot be reported."
   },
   "problems/coupon-code-not-found": {
     "type": "/problems/coupon-code-not-found",
@@ -139,6 +154,9 @@ export const fixtures: Readonly<Record<string, unknown>> = {
     "analytics": true,
     "personalisation": false
   },
+  "requests/reportCouponCode": {
+    "comment": "The shop says the code is not valid."
+  },
   "requests/revealCoupon": {
     "couponId": "019a8f2e-5b10-7a42-8c1d-6e2f9b3a7c05",
     "feedId": "AQEBmo8wHkR8CbKoXW8-nBonaSLSpIw-H6BbfSnkwGqR89K45Fc"
@@ -195,6 +213,9 @@ export const fixtures: Readonly<Record<string, unknown>> = {
           "height": 256
         }
       }
+    },
+    "codeReport": {
+      "allowed": true
     }
   },
   "responses/getOffer.200": {
@@ -298,6 +319,9 @@ export const fixtures: Readonly<Record<string, unknown>> = {
               "height": 256
             }
           }
+        },
+        "codeReport": {
+          "allowed": true
         }
       }
     ]
@@ -401,6 +425,9 @@ export const fixtures: Readonly<Record<string, unknown>> = {
               "height": 256
             }
           }
+        },
+        "codeReport": {
+          "allowed": true
         }
       }
     ]
@@ -484,6 +511,13 @@ export const fixtures: Readonly<Record<string, unknown>> = {
     "personalisation": false,
     "updatedAt": "2026-11-23T09:12:44.318Z"
   },
+  "responses/reportCouponCode.201": {
+    "id": "019a9a41-5b20-7c83-8e1f-2d4b6c8a0f35",
+    "couponCodeId": "019a8f2e-7c41-7d30-9b5e-3f0c2a6d8e14",
+    "comment": "The shop says the code is not valid.",
+    "createdAt": "2026-12-07T18:05:00.000Z",
+    "nextReportAt": "2026-12-08T18:05:00.000Z"
+  },
   "responses/revealCoupon.200": {
     "id": "019a8f2e-7c41-7d30-9b5e-3f0c2a6d8e14",
     "code": "ALPEN-7K4Q-92XD",
@@ -517,6 +551,9 @@ export const fixtures: Readonly<Record<string, unknown>> = {
           "height": 256
         }
       }
+    },
+    "codeReport": {
+      "allowed": true
     }
   },
   "responses/revealCoupon.201": {
@@ -552,6 +589,9 @@ export const fixtures: Readonly<Record<string, unknown>> = {
           "height": 256
         }
       }
+    },
+    "codeReport": {
+      "allowed": true
     }
   }
 };
