@@ -10,7 +10,7 @@ the Kotlin SDK for Android [`verahub-android`](https://github.com/vera-studios-h
 
 No dependencies, nothing written to disk, and types included. It is tested in Chromium and Node;
 it needs only `fetch`, `AbortController`, and timers. React hooks come as a second entry point,
-for React 18 or later.
+for React 18 or later (tested with React 19).
 
 ## Add the package
 
@@ -188,8 +188,8 @@ size. `usePagedList(list)` renders a list in React: it loads the first page and 
 Report each offer of a list with `client.offerBecameVisible(offer)` and
 `client.offerBecameHidden(offer)`: visible when at least half of it is on screen, hidden when less
 is. On the web, `useOfferVisibility(client, offer)` returns a ref that does it with an
-`IntersectionObserver`; in React Native, call the two from your list's `onViewableItemsChanged`
-with `itemVisiblePercentThreshold: 50`. Offers are plain data: keep them, or copies, in your state
+`IntersectionObserver`; in React Native (not checked yet), call the two from your list's
+`onViewableItemsChanged` with `itemVisiblePercentThreshold: 50`. Offers are plain data: keep them, or copies, in your state
 or query cache; the client knows an offer's list load by its `feedId`. An offer visible for one
 second counts as one view, once per feed load; the SDK keeps the timer, sends the
 views in batches, and drops them when the user has not given analytics consent. When VeraHub or
@@ -238,8 +238,8 @@ passed.
 
 Every coupon and coupon code carries a click-out. Open its `url` unaltered in the system browser
 or an in-app browser tab, never in a web view or an iframe: on the web a new tab
-(`window.open(url, "_blank", "noopener")`), in Capacitor the Browser plugin, in React Native
-`Linking.openURL` or an in-app browser. Do not store it: use the one that comes with the offer or
+(`window.open(url, "_blank", "noopener")`); in Capacitor the Browser plugin, in React Native
+`Linking.openURL` or an in-app browser (neither checked yet). Do not store it: use the one that comes with the offer or
 code each time you load it.
 
 ### Report a code that did not work

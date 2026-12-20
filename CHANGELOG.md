@@ -9,7 +9,9 @@ have the same features.
 ## 0.3.0
 
 The first version on npm (`npm install @vera-studios/verahub`). It includes 0.2.0, which was given
-out only as a packed build; that version's section of `CHANGELOG.md` lists what it brought. The SDK
+out only as a packed build; that version's section of
+[`CHANGELOG.md`](https://github.com/vera-studios-hq/verahub-js/blob/main/CHANGELOG.md#020) lists what
+it brought. The SDK
 is checked in web apps; Capacitor and React Native are not checked yet.
 
 Users can report a coupon code that did not work at the brand's shop. Code written for 0.2.0

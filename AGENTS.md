@@ -170,20 +170,35 @@ Tools come from `mise.toml` (`mise install`, then `pnpm install`).
   the release, which announces the version; when a step fails, the next ones do not start. Both
   runs release `main` as it is when they start, so if `main` moved after the dry run (a Renovate
   merge, say), run the dry run again before the release. A dry run packs the package, checks that
-  npm does not have the version, has npm accept the job as the package's trusted publisher (the
-  same exchange of the job's OIDC token that a publish starts with), checks the release app's key,
+  npm does not have the version, exchanges the job's OIDC token with npm as a publish starts (which
+  proves the trusted publisher's repository, workflow, and environment, not that it allows
+  `npm publish`), checks the release app's key,
   takes an existing tag as a warning, and publishes, drafts, and tags nothing; it cannot prove that
   the tag rulesets let the app tag. A version on npm is never published again, also after it was
   unpublished, so a broken one is followed by the next patch version.
 - npm's trusted publisher of the package (its settings on npmjs.com) names this repository, the
-  workflow `release.yml`, and the environment `npm`; no npm token exists for it, and the package
-  refuses tokens (Require two-factor authentication and disallow tokens). npm lets a trusted
-  publisher be set only for a package that exists, so a new package's first version is published
-  like this, by an owner of the npm organisation `vera-studios`, within 48 hours (npm drops a
-  trusted publisher no publish has used by then): publish a placeholder version `0.0.0` from their
-  machine, set the trusted publisher, run the dry run and the release, then unpublish `0.0.0`
-  (npm allows it within 72 hours of its publish). Provenance comes only from the workflow, so
-  every version apps install has it.
+  workflow `release.yml`, and the environment `npm`, and allows `npm publish` (npm sets new ones to
+  `npm stage publish` alone otherwise); no npm token exists for it, and the package refuses tokens
+  (Require two-factor authentication and disallow tokens), so every version comes from the workflow,
+  with provenance. Staged publishing, where each version waits for a maintainer's approval with
+  npm's second factor, was weighed and left out: it would add an approval in another console to
+  every release and stop the run until it is given, while the SDKs are to release together in one
+  run (Android, then npm, then the iOS tag); and the gap it would close, that an agent on the
+  operator's GitHub account can approve a run, is the same for Maven Central and the iOS tag, so it
+  is closed for every SDK at once or not at all. Whether a promoted staged version keeps the
+  workflow's provenance is open.
+- npm lets a trusted publisher be set only for a package that exists, and drops one that no
+  publish used within 48 hours; it cannot be edited, only deleted and set again. So a new
+  package's first version is published like this, by an owner of the npm organisation
+  `vera-studios`, once its release is approved and can run within those 48 hours:
+  1. Publish a placeholder: an empty package of that name at version `0.0.0`, with a README saying
+     so, from their machine (`npm publish --access public`). Until the release, `0.0.0` is the
+     package's `latest`, without provenance.
+  2. Set the trusted publisher as above, and make the package refuse tokens.
+  3. Run the dry run, then the release.
+  4. Only after the release published the version, unpublish `0.0.0`
+     (`npm unpublish @vera-studios/verahub@0.0.0`; npm allows it within 72 hours of its publish).
+     Unpublishing a package's only version removes the package.
 - A release's notes are the section of `CHANGELOG.md` headed by its tag (`## 0.3.0`), with
   wrapped lines joined (`scripts/release-notes <tag>`). They are written for publishers and never
   refer to VeraHub's repository (an issue, a pull request, a commit); the release workflow refuses
@@ -192,9 +207,9 @@ Tools come from `mise.toml` (`mise install`, then `pnpm install`).
 ## What the repository enforces
 
 - `main` takes changes only through pull requests whose `required` check passed (the CI job that
-  needs every other job); no one pushes to it directly, force-pushes, or deletes it. No one may
-  move or delete a tag. That a change was reviewed is a convention (agent reviews, `AGENTS.md`),
-  not enforced: a pull request needs no approval.
+  needs every other job); no one pushes to it directly, force-pushes, or deletes it. That a
+  change was reviewed is a convention (agent reviews, `AGENTS.md`), not enforced: a pull request
+  needs no approval.
 - Two environments hold what a release needs, each waiting for the operator's approval of every
   job that uses it, with no administrator bypass, and accepting runs on `main` only, so a branch
   with its own copy of a workflow cannot release:

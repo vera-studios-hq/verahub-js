@@ -7,15 +7,16 @@ run-name: ${{ inputs.dry-run && 'Dry run' || 'Release' }} ${{ inputs.version }}
 # was unpublished.
 #
 # A dry run, the default, does all of it but what cannot be undone: it builds and packs the
-# package, checks that npm does not have the version, has npm accept the job as the package's
-# trusted publisher, writes the notes, and gets the release app's token, but uploads, drafts, and
+# package, checks that npm does not have the version, exchanges the job's OIDC token with npm
+# (proving the trusted publisher's repository, workflow, and environment, not that it allows
+# `npm publish`), writes the notes, and gets the release app's token, but uploads, drafts, and
 # tags nothing, and takes an existing tag as a warning. It waits for the same approvals; it cannot
 # prove that the tag rulesets let the app tag. A real release is a run with the box unchecked,
 # named "Release <version>" in the run list and the approvals.
 #
 # Only the build runs build code (pnpm and the dependencies it installs), and it holds no
 # credential. Two jobs hold credentials, each in its own environment, and run only this
-# repository's scripts, npm, and gh: `publish` publishes the tarball the build packed (`npm`: the
+# repository's scripts, npm on Node from nodejs.org, and gh: `publish` publishes the tarball the build packed (`npm`: the
 # job's OIDC token, which npm's trusted publisher accepts from this workflow in this environment
 # alone), `release` tags (`release`: the release app's key, the only actor the tag rulesets let
 # create a tag). Each environment waits for the operator's approval and accepts runs on `main`
@@ -110,10 +111,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Node and the npm it bundles, from mise.toml; nothing of the package is installed here.
-      - uses: jdx/mise-action@6be3c7ed4c21d4f76b208d351d95aac273ebb76d # v5.2.4
+      # Node from nodejs.org, at mise.toml's version, and the npm it bundles; no registry-url, so
+      # no .npmrc expects a token. Nothing of the package is installed here.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          cache: false
+          node-version-file: mise.toml
+          package-manager-cache: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: package

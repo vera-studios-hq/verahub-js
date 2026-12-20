@@ -41,7 +41,8 @@ echo "$name@$version, $integrity"
 path="${name/\//%2F}"
 
 # Prints the HTTP status of GET <url> and writes the body to <file>.
-get() { curl -sS --retry 3 -o "$2" -w '%{http_code}' "$1"; }
+# A request that fails without an answer prints 000.
+get() { curl -sS --retry 3 -o "$2" -w '%{http_code}' "$1" || true; }
 
 body="$(mktemp)"
 trap 'rm -f "$body"' EXIT
@@ -99,22 +100,31 @@ published | pending)
 esac
 
 if [[ "$dry_run" == true ]]; then
-  tar -tzf "$tarball"
+  # Indented, so no file name can start a workflow command.
+  tar -tzf "$tarball" | sed 's/^/  /'
   status="$(get "$registry/$path" "$body")"
   if [[ "$status" == 404 ]]; then
     echo "::warning::$name is not on npm yet, so it has no trusted publisher to check; AGENTS.md says how its first version is published"
     exit 0
   fi
   [[ "$status" == 200 ]] || { echo "::error::Cannot read $name from npm (HTTP $status)"; exit 1; }
-  # What npm publish does first: get the job's OIDC token for npm and exchange it. The token npm
-  # returns is not used and never printed; the headers go through stdin, not the command line.
+  # What npm publish does first: get the job's OIDC token for npm and exchange it. That proves
+  # the trusted publisher names this repository, workflow, and environment, not that it allows
+  # `npm publish` besides `npm stage publish`. The token npm returns stays in memory, is not used,
+  # and is never printed; the headers go through stdin, not the command line.
   : "${ACTIONS_ID_TOKEN_REQUEST_URL:?the job needs id-token: write}"
   id_token="$(printf 'Authorization: bearer %s\n' "$ACTIONS_ID_TOKEN_REQUEST_TOKEN" |
-    curl -fsS -H @- "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=npm:registry.npmjs.org" | jq -r .value)"
-  status="$(printf 'Authorization: Bearer %s\n' "$id_token" |
-    curl -sS -o "$body" -w '%{http_code}' -X POST -H @- "$registry/-/npm/v1/oidc/token/exchange/package/$path")"
-  if [[ "$status" != 2* ]] || [[ "$(jq -r 'has("token")' "$body")" != true ]]; then
-    echo "::error::npm refused this job as the trusted publisher of $name (HTTP $status: $(jq -r '.message // .error // empty' "$body" 2>/dev/null))"
+    curl -fsS -H @- "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=npm:registry.npmjs.org" | jq -r .value)" ||
+    { echo "::error::Cannot get the job's OIDC token for npm"; exit 1; }
+  response="$(printf 'Authorization: Bearer %s\n' "$id_token" |
+    curl -sS -X POST -H @- -w '\n%{http_code}' "$registry/-/npm/v1/oidc/token/exchange/package/$path")" ||
+    { echo "::error::Cannot reach npm's token exchange"; exit 1; }
+  status="${response##*$'\n'}"
+  result="$(jq -r 'if has("token") then "accepted" else (.message // .error // "no token") end' \
+    <<<"${response%$'\n'*}" 2>/dev/null || echo "an unreadable answer")"
+  unset id_token response
+  if [[ "$status" != 2* || "$result" != accepted ]]; then
+    echo "::error::npm refused this job as the trusted publisher of $name (HTTP $status: $result)"
     exit 1
   fi
   echo "npm accepts this job as the trusted publisher of $name; a release would publish $name@$version."
