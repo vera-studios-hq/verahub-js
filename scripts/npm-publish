@@ -8,8 +8,8 @@
 #   scripts/npm-publish [--dry-run] <tarball> <version>
 #
 # A version npm has already is never published again: when npm holds exactly this tarball (the
-# same integrity), the version counts as published and the script succeeds without uploading;
-# when it holds other bytes, it fails. A dry run checks the tarball and the version and exchanges
+# same integrity), the version counts as published and the script succeeds without uploading,
+# once npm serves it with provenance; when it holds other bytes, it fails. A dry run checks the tarball and the version and exchanges
 # the OIDC token, proving the trusted publisher, but uploads nothing; before the package's first
 # version exists on npm there is no trusted publisher to prove, which it reports as a warning.
 set -euo pipefail
@@ -44,20 +44,55 @@ get() { curl -sS --retry 3 -o "$2" -w '%{http_code}' "$1"; }
 
 body="$(mktemp)"
 trap 'rm -f "$body"' EXIT
-status="$(get "$registry/$path/$version" "$body")"
-case "$status" in
-200)
-  published="$(jq -r .dist.integrity "$body")"
-  if [[ "$published" == "$integrity" ]]; then
-    echo "npm has $name@$version from exactly this tarball; nothing to upload."
-    exit 0
-  fi
-  echo "::error::npm has $name@$version from other bytes ($published); a version is never published again"
+
+# Sets `state` to what npm serves as the version: `none`, `pending` (this tarball, its provenance
+# not shown yet), `published` (this tarball with provenance), or `unknown` (no answer to read).
+# Fails when npm has the version from other bytes.
+read_state() {
+  local status published
+  status="$(get "$registry/$path/$version" "$body")"
+  case "$status" in
+  200)
+    published="$(jq -r .dist.integrity "$body")"
+    if [[ "$published" != "$integrity" ]]; then
+      echo "::error::npm has $name@$version from other bytes ($published); a version is never published again"
+      exit 1
+    fi
+    if [[ "$(jq -r '.dist.attestations.provenance.predicateType // empty' "$body")" == "" ]]; then
+      state=pending
+    else
+      state=published
+    fi
+    ;;
+  404) state=none ;;
+  *) state="unknown (HTTP $status)" ;;
+  esac
+}
+
+# Waits until npm serves the version with this tarball's integrity and its provenance, so the tag
+# and the release follow only a version that apps can install.
+wait_published() {
+  for _ in $(seq 30); do
+    read_state
+    if [[ "$state" == published ]]; then
+      echo "npm serves $name@$version from this tarball, with provenance."
+      exit 0
+    fi
+    sleep 10
+  done
+  echo "::error::npm does not serve $name@$version from this tarball with provenance yet ($state); re-run the failed jobs once it does"
   exit 1
+}
+
+read_state
+case "$state" in
+none) ;;
+published | pending)
+  echo "npm has $name@$version from exactly this tarball; nothing to upload."
+  wait_published
   ;;
-404) ;;
 *)
-  echo "::error::Cannot read $name@$version from npm (HTTP $status)"
+  echo "::error::Cannot read $name@$version from npm ($state)"
   exit 1
   ;;
 esac
@@ -88,23 +123,4 @@ fi
 # --provenance: the publish fails rather than going out without its provenance statement.
 npm publish "$tarball" --access public --provenance
 
-# Wait until npm serves the version with this tarball's integrity and its provenance, so the tag
-# and the release follow only a version that apps can install.
-for _ in $(seq 30); do
-  status="$(get "$registry/$path/$version" "$body")"
-  if [[ "$status" == 200 ]]; then
-    if [[ "$(jq -r .dist.integrity "$body")" != "$integrity" ]]; then
-      echo "::error::npm serves $name@$version with another integrity than this tarball's"
-      exit 1
-    fi
-    if [[ "$(jq -r '.dist.attestations.provenance.predicateType // empty' "$body")" == "" ]]; then
-      echo "::error::npm serves $name@$version without provenance"
-      exit 1
-    fi
-    echo "npm serves $name@$version with provenance."
-    exit 0
-  fi
-  sleep 10
-done
-echo "::error::npm accepted $name@$version but does not serve it yet; re-run the failed jobs once it does"
-exit 1
+wait_published

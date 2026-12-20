@@ -210,10 +210,12 @@ Tools come from `mise.toml` (`mise install`, then `pnpm install`).
   No one may move or delete a tag. Releases are immutable: a published release's tag and assets
   never change, and a version once released is never released again, also after deleting it.
 - A run drafts the release, tags, then publishes the draft. A run that failed before the tag
-  leaves a draft to delete; one that failed after it leaves a tag that stays and a draft the
-  operator publishes (`gh release edit <tag> --draft=false --verify-tag`). A release whose publish
-  npm accepted but that failed later is finished with "Re-run failed jobs": `publish` finds
-  exactly that build's tarball on npm and succeeds without uploading, then `release` tags. Never
+  leaves a draft to delete; one that failed after it leaves a tag that stays and a draft. A release
+  whose publish npm accepted but that failed later is finished with "Re-run failed jobs":
+  `publish` finds exactly that build's tarball on npm and succeeds without uploading, then
+  `release` drafts again, tags, or keeps the tag it made at that commit, and publishes the draft
+  (or the operator publishes the draft left after the tag:
+  `gh release edit <tag> --draft=false --verify-tag`). Never
   "Re-run all jobs" then: it packs again, and a new tarball need not match the published bytes,
   which `publish` then refuses.
 - Renovate opens dependency updates and merges some itself once `required` passed, without a
