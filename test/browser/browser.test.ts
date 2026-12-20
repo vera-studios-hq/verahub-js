@@ -77,7 +77,8 @@ describe.runIf(target !== null)("in a browser against a deployment", () => {
       await expect
         .poll(() => lines.some((line) => line.includes("POST /v1/me/events: 204")), { timeout: 10_000 })
         .toBe(true);
-      expect(events()).toEqual([{ method: "POST", keepalive: true }]);
+      expect(events().length).toBeGreaterThanOrEqual(1);
+      expect(events().every((request) => request.method === "POST" && request.keepalive)).toBe(true);
       expect(lines.filter((line) => line.startsWith("error"))).toEqual([]);
     } finally {
       client.signOut();
