@@ -1,0 +1,103 @@
+# The check `main` requires is the `required` job: it always reports, and fails unless every job
+# it needs succeeded or was skipped by design. No path filters (they would leave it pending).
+# Every new job goes into its `needs`: `main` requires `required` only.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    # Daily, so a change of the deployments' API shows up without a change here. Only those jobs
+    # run then: every other job's result depends on this repository alone.
+    - cron: "37 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  repository:
+    name: Fixtures and scripts
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: scripts/fixtures --check
+      - run: shellcheck scripts/*
+
+  gate:
+    name: Format, lint, types, tests, and the package
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@6be3c7ed4c21d4f76b208d351d95aac273ebb76d # v5.2.4
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm package:check
+      # The oldest Node the tests' tooling runs on, for apps that render on a server.
+      - name: Unit tests on Node 22
+        run: mise exec node@22 -- pnpm test
+
+  deployment:
+    name: Against ${{ matrix.name }}, in Node and in Chromium
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The development deployment's seeded test app has a key that is public on purpose.
+          - name: development
+            url: https://publisher-api.dev.verahub.io
+            key: verahub_dev_sk_seedSeedSeedSeedSeedSeedSeedSeed3OLF5y
+          - name: sandbox
+            url: https://publisher-api.sandbox.verahub.io
+            secret: VERAHUB_SANDBOX_API_KEY
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@6be3c7ed4c21d4f76b208d351d95aac273ebb76d # v5.2.4
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Test against the deployment
+        env:
+          VERAHUB_API_URL: ${{ matrix.url }}
+          VERAHUB_API_KEY: ${{ matrix.key || secrets[matrix.secret] }}
+        run: |
+          if [ -z "$VERAHUB_API_KEY" ]; then
+            # Pull requests from forks get no secrets; everywhere else a missing key is an error.
+            if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+              echo "::notice::No API key for ${{ matrix.name }}; its tests are skipped."
+              exit 0
+            fi
+            echo "::error::No API key for ${{ matrix.name }}."
+            exit 1
+          fi
+          pnpm test:deployment
+          pnpm test:browser
+
+  required:
+    name: required
+    if: always()
+    needs: [repository, gate, deployment]
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - name: Every needed job succeeded or was skipped
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: $RESULTS"
+          for result in $RESULTS; do
+            case "$result" in
+              success|skipped) ;;
+              *) echo "::error::A required job ended with: $result"; exit 1 ;;
+            esac
+          done

@@ -1,0 +1,60 @@
+// Dependency updates for the TypeScript SDK. The package has no dependencies and React as an
+// optional peer, so what moves is the tooling: the dev dependencies, the actions pinned by digest,
+// and the Node and pnpm of mise.toml. Updates wait three days and arrive in one weekly batch;
+// Renovate merges what CI fully covers.
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  // best-practices = recommended + digest pinning for images and actions + config migration +
+  // abandonment flags + a 3-day age for npm.
+  extends: ["config:best-practices"],
+  timezone: "Europe/Berlin",
+  schedule: ["* 0-5 * * 1"],
+  // The weekly window already batches; an hourly limit would spread one batch over several weeks.
+  prHourlyLimit: 0,
+  minimumReleaseAge: "3 days",
+  osvVulnerabilityAlerts: true,
+  vulnerabilityAlerts: { labels: ["security"] },
+  // main requires a pull request whose `required` check passed. Renovate merges its own, one per
+  // run and only when the branch is up to date with main and `required` is green.
+  automergeType: "pr",
+  automergeStrategy: "squash",
+  platformAutomerge: false,
+  packageRules: [
+    // Later rules win: general policy first, exceptions after it.
+    {
+      description: "Automerge: digests, actions, and dev dependencies below a major. CI is their test.",
+      matchUpdateTypes: ["digest", "pin", "pinDigest"],
+      automerge: true,
+    },
+    {
+      matchManagers: ["github-actions"],
+      matchUpdateTypes: ["minor", "patch"],
+      automerge: true,
+    },
+    {
+      matchDepTypes: ["devDependencies"],
+      matchUpdateTypes: ["minor", "patch"],
+      automerge: true,
+    },
+    {
+      description: "The compiler shapes the published JavaScript and declarations: merged by hand once CI is green.",
+      matchPackageNames: ["typescript"],
+      automerge: false,
+    },
+    {
+      description: "The peer range the SDK declares to apps stays where it is, so an app's React wins (AGENTS.md); it moves by hand.",
+      matchDepTypes: ["peerDependencies"],
+      enabled: false,
+    },
+    {
+      description: "React and the tests' React libraries move together.",
+      matchPackageNames: ["react", "react-dom", "@types/react", "@testing-library/react"],
+      groupName: "react",
+    },
+    {
+      description: "Vitest and its browser provider move together; Playwright with them.",
+      matchPackageNames: ["vitest", "@vitest/*", "playwright"],
+      groupName: "vitest",
+    },
+  ],
+}

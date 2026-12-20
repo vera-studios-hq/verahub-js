@@ -1,0 +1,19 @@
+{
+  // The published package: ES2020 modules with declarations, from src/ without its tests. The SDK
+  // runs in browsers, web views, and React Native: no Node types and no library newer than ES2020.
+  // The DOM types stay for fetch; .oxlintrc.json keeps browser-only globals out of src/ but
+  // src/internal/platform.ts, which checks that each exists.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "outDir": "dist",
+    "rootDir": "src",
+    "declaration": true,
+    "declarationMap": false,
+    "sourceMap": false,
+    "types": [],
+    "lib": ["es2020", "dom"]
+  },
+  "include": ["src"],
+  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx"]
+}

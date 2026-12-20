@@ -1,0 +1,73 @@
+{
+  "name": "@vera-studios/verahub",
+  "version": "0.2.0",
+  "description": "The VeraHub SDK for apps that show VeraHub offers: web apps, Capacitor, and React Native.",
+  "homepage": "https://github.com/vera-studios-hq/verahub-js#readme",
+  "bugs": "https://github.com/vera-studios-hq/verahub-js/issues",
+  "license": "MIT",
+  "author": "Vera Studios GmbH",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vera-studios-hq/verahub-js.git"
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.test.*"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./react": {
+      "types": "./dist/react/index.d.ts",
+      "default": "./dist/react/index.js"
+    },
+    "./preview": {
+      "types": "./dist/preview/index.d.ts",
+      "default": "./dist/preview/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "check": "scripts/check",
+    "format": "oxfmt --write",
+    "format:check": "oxfmt --check",
+    "lint": "oxlint --type-aware --deny-warnings --report-unused-disable-directives-severity=error",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --project unit",
+    "test:deployment": "vitest run --project deployment",
+    "test:browser": "vitest run --project browser",
+    "package:check": "pnpm build && publint --strict && attw --pack --profile esm-only",
+    "prepack": "pnpm build"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "0.18.6",
+    "@testing-library/react": "16.3.3",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@vitest/browser-playwright": "5.1.2",
+    "happy-dom": "21.0.4",
+    "oxfmt": "0.75.0",
+    "oxlint": "1.90.0",
+    "oxlint-tsgolint": "7.0.2005",
+    "playwright": "1.66.1",
+    "publint": "0.3.25",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "packageManager": "pnpm@12.16.1"
+}

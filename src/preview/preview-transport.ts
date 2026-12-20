@@ -1,0 +1,312 @@
+import type { Clock } from "../internal/clock.ts";
+import { randomId } from "../internal/platform.ts";
+import type { HttpRequest, HttpResponse, Transport } from "../internal/transport.ts";
+import { parseDate } from "../internal/wire.ts";
+import type { RevealUnavailableReason } from "../models.ts";
+import { fixtures } from "./fixtures.ts";
+import { type Query, SamplePages } from "./sample-pages.ts";
+
+type JsonObject = Record<string, unknown>;
+
+/** What a reveal answers in the preview. */
+export type RevealBehaviour =
+  | { readonly type: "succeed" }
+  | { readonly type: "unavailable"; readonly reason: RevealUnavailableReason }
+  | { readonly type: "rateLimited"; readonly retryAfter: number };
+
+/** An offer view the client sent, as VeraHub would have received it. */
+export interface SentView {
+  readonly offerId: string;
+  readonly feedId: string;
+  readonly occurredAt: Date;
+}
+
+const DAY_MS = 24 * 3600 * 1000;
+
+function isObject(value: unknown): value is JsonObject {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function objects(value: unknown): JsonObject[] {
+  return Array.isArray(value) ? value.filter(isObject) : [];
+}
+
+/** A deep copy of the fixture `name`. */
+function fixture(name: string): JsonObject {
+  const value: unknown = JSON.parse(JSON.stringify(fixtures[name] ?? null));
+  if (!isObject(value)) {
+    throw new Error(`The preview has no fixture ${name}`);
+  }
+  return value;
+}
+
+function problem(code: string): [number, JsonObject] {
+  const body = fixture(`problems/${code}`);
+  return [typeof body["status"] === "number" ? body["status"] : 500, body];
+}
+
+/** `coupon` with its end, if it has one, at `date`. */
+function ending(coupon: JsonObject, date: string): JsonObject {
+  return coupon["endsAt"] === undefined ? { ...coupon } : { ...coupon, endsAt: date };
+}
+
+/** `couponCode` with its code replaced by a visibly fake one. */
+function withPreviewCode(couponCode: JsonObject): JsonObject {
+  const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = "PREVIEW-";
+  for (let index = 0; index < 4; index++) {
+    code += letters[Math.floor(Math.random() * letters.length)] ?? "A";
+  }
+  return { ...couponCode, code };
+}
+
+function couponIdOf(couponCode: JsonObject): unknown {
+  return isObject(couponCode["coupon"]) ? couponCode["coupon"]["id"] : undefined;
+}
+
+/** The path below `/v1/me` and the query of a request's URL; the preview needs no `URL`. */
+function split(url: string): { path: string[]; query: Query } {
+  const [beforeQuery = "", queryText = ""] = url.split("?", 2);
+  const pathText = beforeQuery.replace(/^[a-z]+:\/\/[^/]+/i, "");
+  const path = pathText
+    .split("/")
+    .filter((segment) => segment !== "")
+    .map(decodeURIComponent)
+    .slice(2);
+  const query: Record<string, string[]> = {};
+  for (const pair of queryText.split("&").filter((part) => part !== "")) {
+    const [key = "", value = ""] = pair.split("=", 2);
+    (query[decodeURIComponent(key)] ??= []).push(decodeURIComponent(value));
+  }
+  return { path, query };
+}
+
+/**
+ * Answers the client's requests as the publisher API would, from the fixtures, and keeps the
+ * coupon codes the user reveals in memory.
+ */
+export class PreviewTransport {
+  /** The user's coupon codes, newest first, as the coupon-code list carries them. */
+  private readonly couponCodes: JsonObject[];
+  /** When the sample's coupons end and its codes expire. */
+  private readonly later: string;
+  readonly sentViews: SentView[] = [];
+
+  constructor(
+    private readonly reveal: RevealBehaviour,
+    private readonly latencyMs: number,
+    private readonly clock: Clock,
+  ) {
+    const now = clock.now();
+    // A waiting period ends a month after the preview started, so it is always ahead, as a
+    // deployment shows it only while the user waits.
+    const nextRevealAt = new Date(now + 30 * DAY_MS).toISOString();
+    // A sample coupon ends and a sample code expires a year after the preview started, so the
+    // sample never shows an ended coupon or an expired code that says it is not expired.
+    this.later = new Date(now + 365 * DAY_MS).toISOString();
+    this.couponCodes = objects(fixture("responses/listCouponCodes.200")["items"]).map((item) => {
+      const couponCode = withPreviewCode(item);
+      const coupon = ending(isObject(couponCode["coupon"]) ? couponCode["coupon"] : {}, this.later);
+      if (coupon["nextRevealAt"] !== undefined) {
+        coupon["nextRevealAt"] = nextRevealAt;
+      }
+      couponCode["coupon"] = coupon;
+      if (couponCode["expiresAt"] !== undefined) {
+        couponCode["expiresAt"] = this.later;
+      }
+      return couponCode;
+    });
+  }
+
+  readonly transport: Transport = async (request: HttpRequest): Promise<HttpResponse> => {
+    if (this.latencyMs > 0) {
+      await this.clock.sleep(this.latencyMs);
+    }
+    const { path, query } = split(request.url);
+    let body: unknown = null;
+    try {
+      body = request.body === null ? null : JSON.parse(request.body);
+    } catch {
+      body = null;
+    }
+    const hasKinds = Object.keys(request.headers).some((name) => name.toLowerCase() === "verahub-benefit-kinds");
+    // As the API does, a request without the benefit kinds is refused.
+    const [status, answer] = hasKinds
+      ? this.route(request.method, path, query, isObject(body) ? body : null)
+      : problem("request-invalid");
+    const headers: Record<string, string> = {
+      "content-type": status < 400 ? "application/json" : "application/problem+json",
+      "x-request-id": `preview-${randomId().slice(0, 8)}`,
+    };
+    if (status === 429 && this.reveal.type === "rateLimited") {
+      // As a deployment sends it: whole seconds, at least 1; at most the day the client takes.
+      const retryAfter = this.reveal.retryAfter;
+      const seconds = Number.isNaN(retryAfter) ? 1 : Math.min(Math.max(1, retryAfter), 86_400);
+      headers["retry-after"] = String(Math.ceil(seconds));
+    }
+    return {
+      status,
+      header: (name) => headers[name.toLowerCase()] ?? null,
+      body: answer === null ? "" : JSON.stringify(answer),
+    };
+  };
+
+  /** The answer to `method /v1/me/<path>`. */
+  private route(
+    method: string,
+    path: readonly string[],
+    query: Query,
+    body: JsonObject | null,
+  ): [number, JsonObject | null] {
+    // `offers/<offerId>` and `coupon-codes/<couponCodeId>` match as `offers/*` and so on.
+    const id = path[1] ?? "";
+    const route = `${method} ${(path.length > 1 ? [path[0], "*", ...path.slice(2)] : path).join("/")}`;
+    switch (route) {
+      case "GET offers": {
+        const list = fixture("responses/listOffers.200");
+        let items = objects(list["items"]).map((offer) => this.offerNow(offer));
+        const category = query["category"]?.[0];
+        if (category !== undefined) {
+          items = items.filter((offer) => objects(offer["categories"]).some((entry) => entry["key"] === category));
+        }
+        // A list's later pages keep the feed load of its first, as the API's do.
+        const feedId = SamplePages.list(query) ?? randomId();
+        const page = SamplePages.page(items, feedId, (offer) => String(offer["id"]), query);
+        if (page === null) {
+          return problem("cursor-invalid");
+        }
+        const { nextCursor: _, ...rest } = list;
+        return [200, { ...rest, items: page.items, feedId, ...(page.next === null ? {} : { nextCursor: page.next }) }];
+      }
+      case "GET offers/*": {
+        const detail = this.offerNow(fixture("responses/getOffer.200"));
+        if (detail["id"] !== id) {
+          return problem("offer-not-found");
+        }
+        detail["couponCodes"] = this.couponCodes.filter(
+          (couponCode) => isObject(couponCode["offer"]) && couponCode["offer"]["id"] === id,
+        );
+        return [200, detail];
+      }
+      case "GET categories":
+        return [200, fixture("responses/listCategories.200")];
+      case "GET coupon-codes": {
+        const page = SamplePages.page(
+          this.couponCodes,
+          "coupon-codes",
+          (couponCode) => String(couponCode["id"]),
+          query,
+        );
+        if (page === null) {
+          return problem("cursor-invalid");
+        }
+        return [200, { items: page.items, ...(page.next === null ? {} : { nextCursor: page.next }) }];
+      }
+      case "GET coupon-codes/*": {
+        const couponCode = this.couponCodes.find((candidate) => candidate["id"] === id);
+        return couponCode === undefined ? problem("coupon-code-not-found") : [200, couponCode];
+      }
+      case "POST coupon-codes":
+        return typeof body?.["couponId"] === "string"
+          ? this.revealCoupon(body["couponId"])
+          : problem("request-invalid");
+      case "PUT consent": {
+        const analytics = body?.["analytics"];
+        const personalisation = body?.["personalisation"];
+        if (typeof analytics !== "boolean" || typeof personalisation !== "boolean") {
+          return problem("request-invalid");
+        }
+        return [200, { analytics, personalisation, updatedAt: new Date(this.clock.now()).toISOString() }];
+      }
+      case "POST events":
+        for (const event of objects(body?.["events"])) {
+          const properties = isObject(event["properties"]) ? event["properties"] : {};
+          const { offerId, feedId } = properties;
+          if (event["name"] !== "offerViewed" || typeof offerId !== "string" || typeof feedId !== "string") {
+            continue;
+          }
+          const occurredAt =
+            (typeof event["occurredAt"] === "string" ? parseDate(event["occurredAt"]) : null) ??
+            new Date(this.clock.now());
+          this.sentViews.push({ offerId, feedId, occurredAt });
+        }
+        return [204, null];
+      default:
+        return [404, { type: "about:blank", title: "Not Found", status: 404 }];
+    }
+  }
+
+  private revealCoupon(couponId: string): [number, JsonObject | null] {
+    const offer = fixture("responses/getOffer.200");
+    const coupon = objects(offer["coupons"]).find((candidate) => candidate["id"] === couponId);
+    if (coupon === undefined) {
+      return problem("coupon-not-found");
+    }
+    // The reveal limit counts before anything else, as on a deployment.
+    if (this.reveal.type === "rateLimited") {
+      return problem("rate-limited");
+    }
+    // As the API answers: the code the user holds of the coupon, whatever has happened to the coupon
+    // since; in the preview it always blocks a new one, the sample's waiting period being ahead.
+    const held = this.couponCodes.find((couponCode) => couponIdOf(couponCode) === couponId);
+    if (held !== undefined) {
+      return [200, held];
+    }
+    if (this.reveal.type === "unavailable") {
+      switch (this.reveal.reason) {
+        case "soldOut":
+          return problem("sold-out");
+        case "quotaReached":
+          return problem("quota-reached");
+        case "notAvailable":
+          return problem("not-available");
+        case "other":
+          // A refusal this SDK version does not know, as a later API version could answer.
+          return [
+            409,
+            {
+              type: "/problems/preview-conflict",
+              code: "preview-conflict",
+              title: "Conflict",
+              status: 409,
+              detail: "The preview answers a refusal this SDK version does not know.",
+            },
+          ];
+      }
+    }
+    // A new code of the preview is the user's for good: no waiting period.
+    const { clickOut, nextRevealAt: _, ...source } = ending(coupon, this.later);
+    const couponCode: JsonObject = {
+      ...withPreviewCode(fixture("responses/revealCoupon.201")),
+      id: randomId(),
+      revealedAt: new Date(this.clock.now()).toISOString(),
+      expiresAt: this.later,
+      clickOut,
+      coupon: source,
+      offer: { id: offer["id"], listed: true, brand: offer["brand"] },
+    };
+    this.couponCodes.unshift(couponCode);
+    return [201, couponCode];
+  }
+
+  /**
+   * An offer as it stands for the user: a coupon they hold a code of waits until `nextRevealAt`,
+   * one they hold none of answers at once.
+   */
+  private offerNow(offer: JsonObject): JsonObject {
+    return {
+      ...offer,
+      coupons: objects(offer["coupons"]).map((entry) => {
+        const { nextRevealAt: _, ...coupon } = ending(entry, this.later);
+        const held = this.couponCodes.find((couponCode) => couponIdOf(couponCode) === coupon["id"]);
+        if (held === undefined) {
+          return coupon;
+        }
+        const heldCoupon = isObject(held["coupon"]) ? held["coupon"] : {};
+        return heldCoupon["nextRevealAt"] === undefined
+          ? coupon
+          : { ...coupon, nextRevealAt: heldCoupon["nextRevealAt"] };
+      }),
+    };
+  }
+}

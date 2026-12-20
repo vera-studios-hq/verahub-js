@@ -1,0 +1,174 @@
+# VeraHub SDK for JavaScript — agent and contributor guide
+
+What the SDK is: [README.md](README.md). This file covers how it is built.
+
+## Layout
+
+- One npm package, `@vera-studios/verahub`, ES modules with declarations, from `src/`:
+  - `.` (`src/index.ts`): the client, framework-free, for web apps, Capacitor, and React Native;
+  - `./react` (`src/react/`): React hooks on the client;
+  - `./preview` (`src/preview/`): the client on sample data, with no network and no backend.
+- `src/internal/` is the HTTP and JSON layer and the client's machinery; the entry points never
+  export it. `src/internal/platform.ts` is the only module that reads browser globals, each behind
+  a check that it exists (`.oxlintrc.json` enforces it).
+- The Swift SDK is the public repository `vera-studios-hq/verahub-ios`, the Kotlin SDK
+  `vera-studios-hq/verahub-android`; this SDK was ported from them against the same fixtures.
+- `spec/publisher.json`: the publisher spec the SDK is built against, copied from a deployment's
+  public URL. `spec/source.json` names the VeraHub commit it came from, for maintainers only:
+  publishers cannot open VeraHub's repository, so release notes link `spec/publisher.json` at the
+  release's tag.
+- `fixtures/`: JSON taken from the spec's examples, which every SDK must parse: `responses/`
+  (`<operationId>.<status>.json`), `requests/` (`<operationId>.json`), and `problems/`
+  (`<code>.json`). Never edit them by hand.
+
+## The spec and the fixtures
+
+- `scripts/sync-spec <commit> [<spec URL>]` copies the spec, records the commit, and rewrites the
+  fixtures and their copy in the preview module (`src/preview/fixtures.ts`). The default URL is
+  the development deployment, which serves the newest spec. `verahub-ios` and `verahub-android`
+  sync the same spec with their own copies of the script; all three repositories build a minor
+  version against the same spec.
+- `scripts/fixtures --check` fails when the fixtures and the spec differ; CI runs it.
+- Build against what the spec states. A route the deployment has not built answers `501`; the
+  tests against a deployment pass with a note for it only while the spec still documents that
+  `501`, and fail once it drops it.
+
+## Rules for every SDK
+
+This section is the same in `verahub-ios`, `verahub-android`, and `verahub-js`: a change of it, and
+a change of behaviour it describes, lands in all three.
+
+- Hand-written, with its own public types; the HTTP and JSON layer is internal, so it can be
+  replaced without changing what apps see. Swift has no third-party dependency; Kotlin depends
+  only on the standard library, kotlinx.coroutines, and kotlinx.serialization (its JSON tree, no
+  compiler plugin), at the lowest versions it builds with, which `verahub-android` checks on the
+  published artifacts. TypeScript has no dependency: React is an optional peer of its hooks entry
+  point alone, at the lowest major version the hooks work with; its core needs only `fetch`,
+  `AbortController`, and timers from the runtime, and reads browser-only APIs in one module,
+  which checks for each.
+- The Kotlin SDK needs Android 8.0 (API 26): its public types use `java.time` (`Instant`), which
+  older Android has only when the app turns on core library desugaring. Lowering it means
+  public types that do not need `java.time`.
+- Nothing on disk: no identifiers, events, or response cache. Storage would need publishers to be
+  told first. Kotlin's `HttpURLConnection` cannot opt out of a `CookieHandler` the app installs
+  for the whole process; VeraHub's API sets no cookies. TypeScript's requests send no cookies or
+  credentials and no referrer; no HTTP cache keeps an answer, as each says
+  `Cache-Control: no-store`.
+- The `VeraHub-Client` header carries exactly `sdk`, `os`, `app`, `build`, `device`, `locale`, and
+  `tz`, as ASCII strings of at most 128 characters. A new value is announced to publishers before
+  an SDK sends it.
+- Every `/v1/me` request sends `VeraHub-Expected-User` with the client's `userId`. Every request
+  carries `VeraHub-Benefit-Kinds` with the kinds the app stated when it created the client: there
+  is no default, and none stated fails every call as misconfigured without a request. The SDK
+  never states a kind for the app.
+- Requests carry only the query parameters and fields the spec names, and leave an optional field
+  out instead of sending `null`; the API refuses unknown ones with `400`. The tests' fake API
+  checks every request against `spec/publisher.json`.
+- The token is refreshed only after `401` `user-token-expired`, once per request, with one call
+  of the callback for concurrent requests. A signed-out client returns nothing, also for answers
+  that arrive after the sign-out.
+- Transient answers (`429`, `500`, `502`, `503`, `504`, a timeout, a lost connection) are retried
+  up to three attempts; `Retry-After` is honoured up to 10 seconds, and a longer one fails the
+  call with the wait in the error's `retryAfter` (`VeraHubError`, `VeraHubException`; a reveal's
+  can be up to 60 seconds); a `429` is the kind `rateLimited` (`RATE_LIMITED` in Kotlin).
+  `fetch` does not tell an offline device from a lost connection, so TypeScript retries every
+  failed request before it fails as `noConnection`.
+- Offer views: one second at least half visible, once per feed load and offer, only with
+  analytics consent and after the consent was sent; never for an offer whose feed load the SDK
+  did not list itself, such as a detail opened with an app-passed `feedId`. The TypeScript SDK
+  knows a feed load by its id, so a detail's offer opened with the `feedId` of a load it listed
+  counts too, and its coupons carry their `feedId` as a public field. `sentAt` is stamped at each
+  attempt. The queue is in memory, sent every 5 seconds, at 20 events, and when the app
+  goes to the background; an event is dropped after 3 failed sends. The send when the app goes
+  to the background runs in background time from Foundation's expiring activity
+  (`ProcessInfo.performExpiringActivity`, so no UIKit), asked for only with views to send, and
+  given back once: when the send is over, or when the time runs out, which cuts the send off and
+  keeps its views queued. Android has no such grant without a dependency: the Kotlin SDK sends
+  at once when the system reports the app's UI hidden (`onTrimMemory(TRIM_MEMORY_UI_HIDDEN)`).
+  The TypeScript SDK sends at once when the page becomes hidden (`visibilitychange`), with
+  requests that outlive the page (`keepalive`); without a document, as in React Native, it has
+  no such signal. Views queued before analytics consent
+  was withdrawn never leave, also when it is given again, and views of a feed load more than 23
+  hours old are not counted or sent (the API takes them for 24 hours).
+- Ids from outside (an offer id from a deep link) are one encoded path segment; an id no offer,
+  coupon, or coupon code can have is `offerNotFound`, `couponNotFound`, or `couponCodeNotFound`
+  without a request. A `feedId` the app passes with an offer id is left
+  out when it is empty or longer than 64 code points, as VeraHub counts them, instead of failing
+  the call. One list item the SDK cannot read is skipped and logged, not a failed page.
+- Background sends (consent, events) recheck before every attempt, and abandon it when the client
+  signed out, the analytics consent is withdrawn (events), or a newer consent exists (consent).
+  After a transient failure or a refused token they pause for 5 seconds, doubling to 5 minutes
+  (at least the `Retry-After`) until a send succeeds or the consent changes; after a permanent
+  refusal (other 4xx) they stop, and drop the queue, until the consent changes.
+- Logs are off by default and never contain a token, a code, a report's comment, or the
+  `userId`. A request is named by its method and its API path, offer and coupon code ids
+  included, never by its query.
+
+## How the TypeScript SDK follows the others
+
+- The public types are plain data (interfaces), so apps can keep them, or copies, in React state
+  or a query cache. What ties an offer or a coupon to its list load is its `feedId`, a public
+  field of both (Swift and Kotlin keep the coupon's internal); the client remembers when it loaded
+  each list (`ViewTracker.recordListed`), so it needs no reference to the objects it returned.
+- Swift's and Kotlin's overloads are one method each, told apart by the argument:
+  `offerDetail(offer)` or `offerDetail(offerId, feedId?)`, `reveal(coupon)` or `reveal(couponId)`.
+- Enumerations are string unions (`"coupon"`, `"rateLimited"`); a reveal's result is a union
+  tagged by `type`. JavaScript callers can pass any value, so the client checks what it is given
+  at runtime: unknown benefit kinds are left out, and a token callback's value that is not a
+  string fails as `misconfigured`.
+- There is no structured cancellation: a call runs until it answers, and `signOut()` makes every
+  pending call reject as `signedOut`. Nothing ends a client but `signOut()`; its periodic send
+  keeps no Node process alive (`unref`), but it runs until then.
+- Tests and the preview create clients on other dependencies (transport, clock, the background
+  signal) through `withDependencies` (`src/internal/dependencies.ts`), which the public
+  constructor reads; the constructor takes the options alone.
+
+## Commands
+
+Tools come from `mise.toml` (`mise install`, then `pnpm install`).
+
+- `scripts/check`: the quality gate, as CI runs it (fixtures, shellcheck, `oxfmt`, `oxlint`,
+  `tsc`, the unit tests, and the published package's shape with `publint` and
+  `@arethetypeswrong/cli`). Run it before every commit.
+- `pnpm vitest run <file> [-t "<test name>"]`: one test file or test.
+- Tests against a deployment: set `VERAHUB_API_URL` and `VERAHUB_API_KEY` (a publisher API key of
+  a test app there) and run `pnpm test:deployment`, in Node, and `pnpm test:browser`, the client in
+  Chromium (after `pnpm exec playwright install chromium`), which proves CORS and the send when
+  the page goes to the background; both are skipped without them. CI runs them against the
+  development deployment, whose seeded test app's key is public on purpose, and against the
+  sandbox with the `VERAHUB_SANDBOX_API_KEY` secret; without it, only a pull request passes (forks
+  get no secrets). The catalogue tests make a new end user per run and delete it, so runs never
+  share its reveal limit; each run takes unique codes of the seeded pool per deployment.
+- `pnpm pack`: the package as npm would publish it, for an app to install before a release.
+- Untested: the tests run in Node and Chromium only, so WebKit (Safari, iOS web views), Firefox,
+  Android's WebView, and React Native's `fetch` and Hermes are not exercised, nor React 18, the
+  lowest version the peer range names. Whether `keepalive` sends finish when a Capacitor app goes
+  to the background needs a check on a device.
+
+## Versions and releases
+
+- Semantic versioning, `0.x` while the API is in preview. The VeraHub SDKs share major and minor
+  versions, so a version means the same features on every platform; patch versions run per
+  platform. A minor version is released on any platform only once each of its features has landed
+  in every SDK that exists at that minor version (today `verahub-ios`, `verahub-android`, and this
+  repository).
+- A new benefit kind lands in a minor version: it reaches only apps that state it, so apps
+  compile and behave unchanged.
+- The version is `version` in `package.json` and `SDK_VERSION` in `src/version.ts`, which the SDK
+  names to VeraHub (`js/<version>`); a test keeps them equal.
+- Publishing to npm needs the operator's approval, and has no workflow yet; until it has, apps
+  install a packed build (`pnpm pack`).
+- `CHANGELOG.md` has a section per version (`## 0.2.0`), written for publishers; it never refers to
+  VeraHub's repository (an issue, a pull request, a commit). Code in it is fenced.
+
+## What the repository enforces
+
+- `main` takes changes only through pull requests whose `required` check passed (the CI job that
+  needs every other job); no one pushes to it directly, force-pushes, or deletes it. No one may
+  move or delete a tag. That a change was reviewed is a convention (agent reviews, `AGENTS.md`),
+  not enforced: a pull request needs no approval.
+- Renovate opens dependency updates and merges some itself once `required` passed, without a
+  review: `renovate.json5` says which merge themselves, which wait for a person, and which it never
+  moves.
+- Not enforced: administrators can change these settings; a change is shown to the operator before
+  it is made.
