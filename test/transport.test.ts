@@ -23,7 +23,7 @@ afterEach(() => {
 });
 
 describe("the fetch transport", () => {
-  it("sends the request with nothing kept: no cookies, no cache, no referrer", async () => {
+  it("sends the request with nothing kept: no cookies, no referrer, and no cache option", async () => {
     const fetch = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(() =>
       Promise.resolve(new Response('{"ok":true}', { status: 201, headers: { "X-Request-Id": "req-1" } })),
     );
@@ -42,10 +42,10 @@ describe("the fetch transport", () => {
       headers: request.headers,
       body: "{}",
       credentials: "omit",
-      cache: "no-store",
       referrerPolicy: "no-referrer",
       keepalive: true,
     });
+    expect(init).not.toHaveProperty("cache");
   });
 
   it("looks fetch up at each request, so one the app installs later is used", async () => {

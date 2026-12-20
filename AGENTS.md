@@ -52,7 +52,8 @@ a change of behaviour it describes, lands in all three.
 - Nothing on disk: no identifiers, events, or response cache. Storage would need publishers to be
   told first. Kotlin's `HttpURLConnection` cannot opt out of a `CookieHandler` the app installs
   for the whole process; VeraHub's API sets no cookies. TypeScript's requests send no cookies or
-  credentials, no referrer, and skip the HTTP cache.
+  credentials and no referrer; no HTTP cache keeps an answer, as each says
+  `Cache-Control: no-store`.
 - The `VeraHub-Client` header carries exactly `sdk`, `os`, `app`, `build`, `device`, `locale`, and
   `tz`, as ASCII strings of at most 128 characters. A new value is announced to publishers before
   an SDK sends it.

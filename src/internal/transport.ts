@@ -40,9 +40,10 @@ export class NoFetchError extends Error {}
 export const REQUEST_TIMEOUT_MS = 20_000;
 
 /**
- * `fetch`, looked up at each request so a `fetch` the app installs later is used, with nothing
- * kept: no cookies or credentials, no cache, and no referrer. React Native's `fetch` ignores the
- * options it does not know.
+ * `fetch`, looked up at each request so a `fetch` the app installs later is used, with no cookies
+ * or credentials and no referrer. No `cache` option: every answer says `Cache-Control: no-store`,
+ * and React Native's `fetch` (whatwg-fetch) turns `cache: "no-store"` on a GET into an extra `_`
+ * query parameter, which the API refuses.
  */
 export function fetchTransport(timeoutMs: number = REQUEST_TIMEOUT_MS): Transport {
   return async (request) => {
@@ -60,7 +61,6 @@ export function fetchTransport(timeoutMs: number = REQUEST_TIMEOUT_MS): Transpor
         method: request.method,
         headers: request.headers,
         credentials: "omit",
-        cache: "no-store",
         referrerPolicy: "no-referrer",
         keepalive: request.keepalive,
       };
