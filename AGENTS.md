@@ -188,8 +188,8 @@ Tools come from `mise.toml` (`mise install`, then `pnpm install`).
   is closed for every SDK at once or not at all. Whether a promoted staged version keeps the
   workflow's provenance is open.
 - npm lets a trusted publisher be set only for a package that exists, and drops one that no
-  publish used within 48 hours; it cannot be edited, only deleted and set again. So a new
-  package's first version is published like this, by an owner of the npm organisation
+  publish used within 48 hours; once dropped, it cannot be edited, only deleted and set again. So
+  a new package's first version is published like this, by an owner of the npm organisation
   `vera-studios`, once its release is approved and can run within those 48 hours:
   1. Publish a placeholder: an empty package of that name at version `0.0.0`, with a README saying
      so, from their machine (`npm publish --access public`). Until the release, `0.0.0` is the

@@ -15,12 +15,13 @@ run-name: ${{ inputs.dry-run && 'Dry run' || 'Release' }} ${{ inputs.version }}
 # named "Release <version>" in the run list and the approvals.
 #
 # Only the build runs build code (pnpm and the dependencies it installs), and it holds no
-# credential. Two jobs hold credentials, each in its own environment, and run only this
-# repository's scripts, npm on Node from nodejs.org, and gh: `publish` publishes the tarball the
-# build packed (`npm`: the job's OIDC token, which npm's trusted publisher accepts from this
-# workflow in this environment alone), `release` tags (`release`: the release app's key, the only actor the tag rulesets let
-# create a tag). Each environment waits for the operator's approval and accepts runs on `main`
-# only, so a run waits twice: before publishing, and before tagging.
+# credential. Two jobs hold credentials, each in its own environment, and run only this repository's
+# scripts, npm on the Node that `actions/setup-node` installs (GitHub's builds of the official
+# releases), and gh: `publish` publishes the tarball the build packed (`npm`: the job's OIDC token,
+# which npm's trusted publisher accepts from this workflow in this environment alone), `release`
+# tags (`release`: the release app's key, the only actor the tag rulesets let create a tag). Each
+# environment waits for the operator's approval and accepts runs on `main` only, so a run waits
+# twice: before publishing, and before tagging.
 #
 # A run that failed before `publish` left nothing. One whose publish npm accepted is finished with
 # "Re-run failed jobs": `publish` finds exactly this build's tarball on npm and succeeds without
@@ -111,8 +112,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Node from nodejs.org, at mise.toml's version, and the npm it bundles; no registry-url, so
-      # no .npmrc expects a token. Nothing of the package is installed here.
+      # Node at mise.toml's version (GitHub's builds of the official releases) and the npm it
+      # bundles; no registry-url, so no .npmrc expects a token. Nothing of the package is installed
+      # here.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: mise.toml
