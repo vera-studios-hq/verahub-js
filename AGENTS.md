@@ -102,7 +102,9 @@ a change of behaviour it describes, lands in all three.
   refusal (other 4xx) they stop, and drop the queue, until the consent changes.
 - Logs are off by default and never contain a token, a code, a report's comment, or the
   `userId`. A request is named by its method and its API path, offer and coupon code ids
-  included, never by its query.
+  included, never by its query. An answer the SDK cannot read is named, in the log and in the
+  error, by what could not be read (a field, or that the answer is not JSON), never by a value
+  from it or by the parser's text, which can quote one.
 
 ## How the TypeScript SDK follows the others
 
