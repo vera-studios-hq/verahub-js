@@ -1,0 +1,107 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  // Run with --type-aware --deny-warnings --report-unused-disable-directives-severity=error
+  // (`pnpm lint`), so nothing is merely advisory and unused suppressions fail.
+  "plugins": ["typescript", "unicorn", "oxc", "import", "node", "promise", "vitest"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error"
+  },
+  "env": { "es2024": true },
+  "ignorePatterns": ["**/dist/**", "**/node_modules/**", "**/coverage/**", "src/preview/fixtures.ts"],
+  "rules": {
+    // Suppressions carry a reason.
+    "typescript/ban-ts-comment": [
+      "error",
+      {
+        "ts-expect-error": "allow-with-description",
+        "ts-ignore": true,
+        "ts-nocheck": true,
+        "ts-check": false,
+        "minimumDescriptionLength": 10
+      }
+    ],
+    "eslint/no-warning-comments": "off",
+    "typescript/no-non-null-assertion": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/await-thenable": "error",
+    "typescript/switch-exhaustiveness-check": ["error", { "considerDefaultExhaustiveForUnions": false }],
+    "typescript/no-unsafe-assignment": "error",
+    "typescript/no-unsafe-member-access": "error",
+    "typescript/no-unsafe-call": "error",
+    "typescript/no-unsafe-return": "error",
+    "typescript/no-unsafe-argument": "error",
+    "typescript/restrict-template-expressions": "error",
+    "typescript/no-base-to-string": "error",
+    "typescript/only-throw-error": "error",
+    "typescript/return-await": "error",
+    "typescript/no-deprecated": "error",
+    "typescript/use-unknown-in-catch-callback-variable": "error",
+    "typescript/prefer-promise-reject-errors": "error",
+    "eslint/no-console": "error",
+    "vitest/valid-expect": ["error", { "maxArgs": 2 }],
+    "vitest/expect-expect": ["error", { "assertFunctionNames": ["expect", "expect*", "veraHubError"] }]
+  },
+  "overrides": [
+    {
+      // The SDK runs in browsers, web views, React Native, and Node: no type assertions, no Node,
+      // and browser-only globals only in src/internal/platform.ts, each behind a check that it
+      // exists. The React entry's visibility hook checks for IntersectionObserver itself.
+      "files": ["src/**"],
+      "rules": {
+        "typescript/consistent-type-assertions": ["error", { "assertionStyle": "never" }],
+        "eslint/no-restricted-imports": [
+          "error",
+          { "patterns": [{ "group": ["node:*"], "message": "The SDK runs outside Node too." }] }
+        ],
+        "eslint/no-restricted-globals": [
+          "error",
+          {
+            "name": "window",
+            "message": "Read the platform in src/internal/platform.ts, behind a check that it exists."
+          },
+          {
+            "name": "document",
+            "message": "Read the platform in src/internal/platform.ts, behind a check that it exists."
+          },
+          {
+            "name": "navigator",
+            "message": "Read the platform in src/internal/platform.ts, behind a check that it exists."
+          },
+          {
+            "name": "location",
+            "message": "Read the platform in src/internal/platform.ts, behind a check that it exists."
+          },
+          { "name": "localStorage", "message": "The SDK keeps nothing on disk." },
+          { "name": "sessionStorage", "message": "The SDK keeps nothing on disk." },
+          { "name": "indexedDB", "message": "The SDK keeps nothing on disk." },
+          { "name": "process", "message": "The SDK runs outside Node too." },
+          { "name": "Buffer", "message": "The SDK runs outside Node too." },
+          { "name": "URL", "message": "React Native's URL is incomplete; build strings." },
+          { "name": "URLSearchParams", "message": "React Native's URLSearchParams is incomplete; build strings." },
+          { "name": "TextEncoder", "message": "Not every React Native engine has it." },
+          { "name": "TextDecoder", "message": "Not every React Native engine has it." }
+        ]
+      }
+    },
+    {
+      // ES2020 has no Array#toSorted; the SDK sorts copies.
+      "files": ["src/**"],
+      "rules": { "unicorn/no-array-sort": "off" }
+    },
+    {
+      // Tests shape fixtures and fakes freely; a wrong shape fails the test that uses it.
+      "files": ["test/**"],
+      "rules": {
+        "typescript/no-non-null-assertion": "off",
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    },
+    {
+      "files": ["src/internal/platform.ts"],
+      "rules": { "eslint/no-restricted-globals": "off" }
+    }
+  ]
+}

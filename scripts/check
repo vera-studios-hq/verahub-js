@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# The quality gate, as CI runs it: fixtures in step with the spec, the scripts' shellcheck,
+# formatting, lint, types, the unit tests, and the published package's shape. The tests against a
+# deployment run only with VERAHUB_API_URL and VERAHUB_API_KEY set; those in Chromium run in CI
+# (`pnpm test:browser` after `pnpm exec playwright install chromium`).
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$root"
+
+scripts/fixtures --check
+if shellcheck --version >/dev/null 2>&1; then
+  shellcheck scripts/*
+else
+  echo "shellcheck is not installed; CI runs it on scripts/." >&2
+fi
+pnpm --silent format:check
+pnpm --silent lint
+pnpm --silent typecheck
+pnpm --silent test
+pnpm --silent package:check
+if [[ -n "${VERAHUB_API_URL:-}" && -n "${VERAHUB_API_KEY:-}" ]]; then
+  pnpm --silent test:deployment
+fi
