@@ -9,7 +9,8 @@ have the same features.
 ## 0.3.0
 
 Users can report a coupon code that did not work at the brand's shop. Code written for 0.2.0
-builds and behaves as before.
+that reads the SDK's types builds and behaves as before; a `CouponCode` your code builds itself,
+such as a test double, needs `codeReport` (`null` will do).
 
 - `reportCouponCode(couponCode, comment)` reports a coupon code, with the user's comment if they
   wrote one, and `reportCouponCode(couponCodeId, comment)` by its id. It returns a
