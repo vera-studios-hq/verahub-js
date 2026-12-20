@@ -164,9 +164,8 @@ export class VeraHubClient {
    * The detail of an offer by its id: without a `feedId`, for an offer opened from elsewhere, such
    * as a deep link or a coupon code; with the list's {@link Offer.feedId}, for a detail screen that
    * gets only plain values, so the open is traced to that list. A `null` or empty `feedId` is left
-   * out, and so is one longer than VeraHub takes (64 characters). Views of the detail's offer are
-   * not counted, only those of a copy of it whose `feedId` is of a list this client loaded; report
-   * them on the list's offers.
+   * out, and so is one longer than VeraHub takes (64 characters). Views of the detail's offer count
+   * when its `feedId` is of a list this client loaded, and otherwise do not.
    */
   offerDetail(offerId: string, feedId?: string | null): Promise<OfferDetail>;
   async offerDetail(offerOrId: Offer | string, feedId: string | null = null): Promise<OfferDetail> {
