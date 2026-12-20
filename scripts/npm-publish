@@ -9,9 +9,10 @@
 #
 # A version npm has already is never published again: when npm holds exactly this tarball (the
 # same integrity), the version counts as published and the script succeeds without uploading,
-# once npm serves it with provenance; when it holds other bytes, it fails. A dry run checks the tarball and the version and exchanges
-# the OIDC token, proving the trusted publisher, but uploads nothing; before the package's first
-# version exists on npm there is no trusted publisher to prove, which it reports as a warning.
+# once npm serves it with provenance; when it holds other bytes, it fails. A dry run checks the
+# tarball and the version and exchanges the OIDC token, proving the trusted publisher, but uploads
+# nothing; before the package's first version exists on npm there is no trusted publisher to
+# prove, which it reports as a warning.
 set -euo pipefail
 
 dry_run=false
