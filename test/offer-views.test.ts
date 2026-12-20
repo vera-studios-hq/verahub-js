@@ -230,10 +230,23 @@ describe("offer views", () => {
     expect(harness.sentViews).toEqual([]);
   });
 
-  it("does not count a copy of a listed offer, whose feed load the client cannot tell", async () => {
+  it("counts a copy of a listed offer, as state libraries and caches hand it on", async () => {
     const harness = new ViewHarness();
     const [offer] = await harness.feed();
-    harness.client.offerBecameVisible({ ...offer });
+    const copy = JSON.parse(JSON.stringify(offer)) as Offer;
+    harness.client.offerBecameVisible(copy);
+    await harness.timersWaiting(2);
+    await harness.pass(6);
+    harness.client.offerBecameHidden(copy);
+    harness.client.offerBecameVisible(offer);
+    await harness.pass(6);
+    expect(harness.sentViews).toEqual([{ offerId: "o-1", feedId: offer.feedId }]);
+  });
+
+  it("does not count a copy of an offer whose feed load this client did not list", async () => {
+    const harness = new ViewHarness();
+    const [offer] = await harness.feed();
+    harness.client.offerBecameVisible({ ...offer, feedId: "feed-of-another-client" });
     await harness.pass(10);
     expect(harness.sentViews).toEqual([]);
   });

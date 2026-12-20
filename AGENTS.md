@@ -43,8 +43,9 @@ a change of behaviour it describes, lands in all three.
   only on the standard library, kotlinx.coroutines, and kotlinx.serialization (its JSON tree, no
   compiler plugin), at the lowest versions it builds with, which `verahub-android` checks on the
   published artifacts. TypeScript has no dependency: React is an optional peer of its hooks entry
-  point alone, at the lowest major version the hooks work with; its core needs only `fetch` and
-  timers from the runtime, and reads browser-only APIs in one module, which checks for each.
+  point alone, at the lowest major version the hooks work with; its core needs only `fetch`,
+  `AbortController`, and timers from the runtime, and reads browser-only APIs in one module,
+  which checks for each.
 - The Kotlin SDK needs Android 8.0 (API 26): its public types use `java.time` (`Instant`), which
   older Android has only when the app turns on core library desugaring. Lowering it means
   public types that do not need `java.time`.
@@ -103,8 +104,9 @@ a change of behaviour it describes, lands in all three.
 
 - The public types are plain data (interfaces), so apps can keep them in React state or a query
   cache. The feed load an offer or coupon came from lives beside the object the client returned
-  (`src/internal/feeds.ts`), not in it: a copy of a listed offer opens its detail with its
-  `feedId`, but its views are not counted, as the SDK cannot tell when its list was loaded.
+  (`src/internal/feeds.ts`), not in it. A copy has none: its views count when its `feedId` is of a
+  feed load this client listed, its detail opens with its `feedId`, and a reveal of a copied
+  coupon names no feed load.
 - Swift's and Kotlin's overloads are one method each, told apart by the argument:
   `offerDetail(offer)` or `offerDetail(offerId, feedId?)`, `reveal(coupon)` or `reveal(couponId)`.
 - Enumerations are string unions (`"coupon"`, `"rateLimited"`); a reveal's result is a union

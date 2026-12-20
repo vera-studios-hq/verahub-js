@@ -49,15 +49,12 @@ export function fetchTransport(timeoutMs: number = REQUEST_TIMEOUT_MS): Transpor
     if (typeof fetch !== "function") {
       throw new NoFetchError("This environment has no fetch; the VeraHub SDK needs it.");
     }
-    const controller = typeof AbortController === "function" ? new AbortController() : null;
+    const controller = new AbortController();
     let timedOut = false;
-    const timer =
-      controller === null
-        ? null
-        : setTimeout(() => {
-            timedOut = true;
-            controller.abort();
-          }, timeoutMs);
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, timeoutMs);
     try {
       const init: RequestInit = {
         method: request.method,
@@ -70,9 +67,7 @@ export function fetchTransport(timeoutMs: number = REQUEST_TIMEOUT_MS): Transpor
       if (request.body !== null) {
         init.body = request.body;
       }
-      if (controller !== null) {
-        init.signal = controller.signal;
-      }
+      init.signal = controller.signal;
       const response = await fetch(request.url, init);
       const body = await response.text();
       return { status: response.status, header: (name) => response.headers.get(name), body };
@@ -85,9 +80,7 @@ export function fetchTransport(timeoutMs: number = REQUEST_TIMEOUT_MS): Transpor
         `The request failed: ${error instanceof Error ? error.message : String(error)}. The device may be offline, or the browser refused the answer.`,
       );
     } finally {
-      if (timer !== null) {
-        clearTimeout(timer);
-      }
+      clearTimeout(timer);
     }
   };
 }

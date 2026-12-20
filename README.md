@@ -181,8 +181,7 @@ Report each offer of a list with `client.offerBecameVisible(offer)` and
 `client.offerBecameHidden(offer)`: visible when at least half of it is on screen, hidden when less
 is. On the web, `useOfferVisibility(client, offer)` returns a ref that does it with an
 `IntersectionObserver`; in React Native, call the two from your list's `onViewableItemsChanged`
-with `itemVisiblePercentThreshold: 50`. Pass the offer objects the client returned, not copies:
-the client knows the feed load of an offer by its object, and does not count a copy. An offer
+with `itemVisiblePercentThreshold: 50`. An offer
 visible for one second counts as one view, once per feed load; the SDK keeps the timer, sends the
 views in batches, and drops them when the user has not given analytics consent. When VeraHub or
 the connection fails, it sends again after pauses growing from 5 seconds to 5 minutes; when VeraHub

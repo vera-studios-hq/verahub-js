@@ -101,3 +101,15 @@ describe("the version", () => {
     expect(SDK_VERSION).toBe(manifest.version);
   });
 });
+
+describe("the log", () => {
+  it("logs nothing at a level this SDK does not know", async () => {
+    const { Log } = await import("../src/internal/log.ts");
+    const lines: string[] = [];
+    // @ts-expect-error -- a JavaScript app can pass any value
+    const log = new Log("verbose", (_level, line) => lines.push(line));
+    log.error("e");
+    log.debug("d");
+    expect(lines).toEqual([]);
+  });
+});

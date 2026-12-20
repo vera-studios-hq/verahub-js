@@ -66,8 +66,7 @@ export interface CategorySummary {
  * An offer of a brand, with its coupons.
  *
  * Its texts can differ per user and per request: do not keep them across users. Texts are German
- * plain text. Pass the object the client returned to the client's methods, not a copy: the client
- * knows the list load it came from only by the object.
+ * plain text. It is plain data: keep it, or a copy of it, in your state.
  */
 export interface Offer {
   readonly id: string;

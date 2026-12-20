@@ -144,7 +144,10 @@ export class VeraHubClient {
         wire.offerPage(json, this.session.log),
       );
       // One feed load keeps the feedId of its first page, and the time it was loaded.
-      feed ??= { id: page.feedId, loadedAt: this.session.clock.now() };
+      if (feed === null) {
+        feed = { id: page.feedId, loadedAt: this.session.clock.now() };
+        this.views.recordListed(feed);
+      }
       return { items: page.offers(feed), next: page.nextCursor };
     });
   }

@@ -18,7 +18,8 @@ export class Log {
     level: VeraHubLogLevel,
     private readonly sink: LogSink = consoleSink,
   ) {
-    this.level = rank[level];
+    // A JavaScript app can pass any value: one this SDK does not know logs nothing.
+    this.level = Object.prototype.hasOwnProperty.call(rank, level) ? rank[level] : 0;
   }
 
   error(message: string | (() => string)): void {

@@ -194,8 +194,9 @@ function offer(value: unknown, at: string, feed: FeedLoad | null, log: Log): Off
         tall: image(field(images, "tall"), `${at}.images.tall`),
       },
       categories: array(source, "categories", at).map((item, index) => {
-        const category = object(item, `${at}.categories[${String(index)}]`);
-        return { key: string(category, "key", at), name: string(category, "name", at) };
+        const categoryAt = `${at}.categories[${String(index)}]`;
+        const category = object(item, categoryAt);
+        return { key: string(category, "key", categoryAt), name: string(category, "name", categoryAt) };
       }),
       coupons: readable(array(source, "coupons", at), "an offer's coupons", log, (item, itemAt) =>
         coupon(item, itemAt, feed),

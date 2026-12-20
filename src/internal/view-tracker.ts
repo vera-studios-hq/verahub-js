@@ -29,6 +29,11 @@ export class ViewTracker {
   private ended = false;
   private readonly visible = new Map<string, Visible>();
   private readonly viewed = new Set<string>();
+  /**
+   * The feed loads this client listed, by id, so a copy of a listed offer, which has no feed load
+   * beside it (src/internal/feeds.ts), still counts: apps keep offers in state and caches that copy.
+   */
+  private readonly listed = new Map<string, FeedLoad>();
 
   constructor(
     private analytics: boolean,
@@ -37,8 +42,21 @@ export class ViewTracker {
     private readonly onViewed: (event: ClientEvent, feed: FeedLoad) => void,
   ) {}
 
+  /** Records a feed load this client listed; loads too old to count are forgotten. */
+  recordListed(feed: FeedLoad): void {
+    const now = this.clock.now();
+    for (const [id, load] of this.listed) {
+      if (isExpired(load, now)) {
+        this.listed.delete(id);
+      }
+    }
+    this.listed.set(feed.id, feed);
+  }
+
   becameVisible(offer: Offer): void {
-    const feed = feedOf(offer);
+    // The offer's own feed load decides: one of unknown time, such as a detail opened with an
+    // app-passed feedId, never counts. Only a copy, which has none, is looked up by its feedId.
+    const feed = feedOf(offer) ?? (offer.feedId === null ? null : (this.listed.get(offer.feedId) ?? null));
     if (feed === null || feed.loadedAt === null) {
       this.log.debug(`Offer ${offer.id} was not listed by this client; its visibility is not counted.`);
       return;
