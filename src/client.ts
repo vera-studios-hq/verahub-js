@@ -1,7 +1,6 @@
 import type { VeraHubEnvironment, VeraHubLogLevel } from "./environment.ts";
 import { dependenciesOf } from "./internal/dependencies.ts";
 import { EventPipeline } from "./internal/event-pipeline.ts";
-import { type FeedLoad, feedOf } from "./internal/feeds.ts";
 import { Log } from "./internal/log.ts";
 import { checkedId, codePoints, limit, Problem, Session } from "./internal/session.ts";
 import { ViewTracker } from "./internal/view-tracker.ts";
@@ -131,7 +130,7 @@ export class VeraHubClient {
    * The offers listed for the user, as a new feed load: each call starts a new one.
    */
   offers(options: OffersOptions = {}): PagedList<Offer> {
-    let feed: FeedLoad | null = null;
+    let feedId: string | null = null;
     return new PagedList(async (cursor) => {
       const query: [string, string][] = limit(options.pageSize);
       if (options.category !== undefined && options.category !== null) {
@@ -143,12 +142,12 @@ export class VeraHubClient {
       const page = await this.session.json({ method: "GET", path: ["offers"], query }, (json) =>
         wire.offerPage(json, this.session.log),
       );
-      // One feed load keeps the feedId of its first page, and the time it was loaded.
-      if (feed === null) {
-        feed = { id: page.feedId, loadedAt: this.session.clock.now() };
-        this.views.recordListed(feed);
+      // One feed load keeps the feedId of its first page; the client records when it loaded it.
+      if (feedId === null) {
+        feedId = page.feedId;
+        this.views.recordListed({ id: feedId, loadedAt: this.session.clock.now() });
       }
-      return { items: page.offers(feed), next: page.nextCursor };
+      return { items: page.offers(feedId), next: page.nextCursor };
     });
   }
 
@@ -172,19 +171,18 @@ export class VeraHubClient {
   offerDetail(offerId: string, feedId?: string | null): Promise<OfferDetail>;
   async offerDetail(offerOrId: Offer | string, feedId: string | null = null): Promise<OfferDetail> {
     if (typeof offerOrId === "string") {
-      return this.loadOfferDetail(offerOrId, passedFeed(feedId));
+      return this.loadOfferDetail(offerOrId, passedFeedId(feedId));
     }
-    // A copy of a listed offer has no feed load beside it; its feedId still traces the open.
-    return this.loadOfferDetail(offerOrId.id, feedOf(offerOrId) ?? passedFeed(offerOrId.feedId));
+    return this.loadOfferDetail(offerOrId.id, passedFeedId(offerOrId.feedId));
   }
 
-  private async loadOfferDetail(offerId: string, feed: FeedLoad | null): Promise<OfferDetail> {
+  private async loadOfferDetail(offerId: string, feedId: string | null): Promise<OfferDetail> {
     const id = checkedId(offerId, "offerNotFound");
     // The feed load it was opened from, so the open traces back to its list; VeraHub ignores one
     // that is too old.
-    const query: [string, string][] = feed === null ? [] : [["feedId", feed.id]];
+    const query: [string, string][] = feedId === null ? [] : [["feedId", feedId]];
     return this.session.json({ method: "GET", path: ["offers", id], query }, (json) =>
-      wire.offerDetail(json, feed, this.session.log),
+      wire.offerDetail(json, feedId, this.session.log),
     );
   }
 
@@ -202,7 +200,8 @@ export class VeraHubClient {
    */
   async reveal(coupon: Coupon | string): Promise<RevealResult> {
     const couponId = checkedId(typeof coupon === "string" ? coupon : coupon.id, "couponNotFound", false);
-    const feedId = typeof coupon === "string" ? null : (feedOf(coupon)?.id ?? null);
+    // A coupon is the app's data by now: a feedId VeraHub would refuse is left out.
+    const feedId = typeof coupon === "string" ? null : passedFeedId(coupon.feedId);
     const body = feedId === null ? { couponId } : { couponId, feedId };
     const endpoint = { method: "POST", path: ["coupon-codes"], body: () => body } as const;
     let received;
@@ -289,15 +288,15 @@ export class VeraHubClient {
     if (this.session.isEnded) {
       return;
     }
-    void this.pipeline.flush({ keepalive: true });
+    void this.pipeline.flush();
   }
 }
 
 /** A `feedId` the app passed: left out when VeraHub would refuse it, so a stored value never fails the call. */
-function passedFeed(feedId: string | null | undefined): FeedLoad | null {
+function passedFeedId(feedId: string | null | undefined): string | null {
   if (typeof feedId !== "string") {
     return null;
   }
   const length = codePoints(feedId);
-  return length >= 1 && length <= 64 ? { id: feedId, loadedAt: null } : null;
+  return length >= 1 && length <= 64 ? feedId : null;
 }

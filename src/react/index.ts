@@ -1,5 +1,7 @@
 // React hooks for the VeraHub client, in web apps, Capacitor, and React Native. They hold no state
-// of their own beyond React's, and every one works without the others.
+// of their own beyond React's, and every one works without the others. Client components only:
+// frameworks that render on a server (React Server Components) read the directive below.
+"use client";
 
 import {
   createContext,
@@ -67,6 +69,20 @@ export function useVeraHubClient(options: VeraHubClientOptions | null): VeraHubC
   return client;
 }
 
+// The page each list is loading, so a second effect run (StrictMode) or a repeated `loadNext()`
+// waits for it instead of loading the page after it.
+const loading = new WeakMap<object, Promise<unknown>>();
+
+function loadOnce(list: PagedList<unknown>): Promise<unknown> {
+  const pending = loading.get(list);
+  if (pending !== undefined) {
+    return pending;
+  }
+  const page = list.loadNext().finally(() => loading.delete(list));
+  loading.set(list, page);
+  return page;
+}
+
 const VeraHubContext = createContext<VeraHubClient | null>(null);
 
 /** Makes `client` the one {@link useVeraHub} returns below it. */
@@ -124,7 +140,7 @@ export function usePagedList<Item>(list: PagedList<Item> | null): PagedListState
         ? { ...before, isLoading: true }
         : { list: target, items: target.items, isComplete: target.isComplete, isLoading: true, error: undefined },
     );
-    target.loadNext().then(
+    loadOnce(target).then(
       () => {
         // An answer for a list the component no longer shows is dropped.
         if (current.current === target) {
@@ -150,7 +166,8 @@ export function usePagedList<Item>(list: PagedList<Item> | null): PagedListState
   useEffect(() => {
     if (list === null) {
       setState({ list, items: [], isComplete: false, isLoading: false, error: undefined });
-    } else if (list.items.length === 0 && !list.isComplete) {
+    } else if (loading.has(list) || (list.items.length === 0 && !list.isComplete)) {
+      // A page under way, such as one another component or an earlier mount started, is waited for.
       load(list);
     } else {
       setState({ list, items: list.items, isComplete: list.isComplete, isLoading: false, error: undefined });
@@ -175,7 +192,8 @@ export function usePagedList<Item>(list: PagedList<Item> | null): PagedListState
  * offer visible while at least half of the element is in the viewport, and hidden when less is or
  * the element goes away. Without `IntersectionObserver`, as in React Native, it reports nothing:
  * call `client.offerBecameVisible` and `client.offerBecameHidden` from your list's viewability
- * callbacks instead.
+ * callbacks instead. An element taller than twice the viewport is never half visible; observe a
+ * smaller part of it, such as its header.
  *
  * ```tsx
  * const ref = useOfferVisibility(client, offer);

@@ -114,6 +114,21 @@ describe("the session", () => {
     expect(api.received).toEqual([]);
   });
 
+  it("asks the callback for nothing when the client signs out before it would", async () => {
+    let calls = 0;
+    const client = makeClient(new FakeAPI(), {
+      token: () => {
+        calls += 1;
+        return Promise.resolve("t-1");
+      },
+    });
+    // The client asks for a token to send the consent at its start; signing out in the same turn,
+    // as a React StrictMode cleanup does, comes first.
+    client.signOut();
+    await settle();
+    expect(calls).toBe(0);
+  });
+
   it("asks the callback once for concurrent first requests", async () => {
     const api = usersAPI({ "token-a": "user-a" });
     const token = new TokenCallback("token-a");
@@ -369,6 +384,24 @@ describe("a reveal", () => {
     const bodies = api.receivedOf("POST", "/v1/me/coupon-codes").map(bodyOf);
     expect(bodies[0]).toEqual(fixtureJson("requests/revealCoupon"));
     expect(bodies[1]).toEqual({ couponId: coupon.id });
+  });
+
+  it("names the feed load of a copied coupon, and leaves out a feedId VeraHub would refuse", async () => {
+    const api = new FakeAPI();
+    api.on("GET", "/v1/me/offers", lastPage("responses/listOffers.200"));
+    api.on("POST", "/v1/me/coupon-codes", { status: 201, body: fixture("responses/revealCoupon.201") });
+    const client = makeClient(api);
+    const coupon = (await client.offers().loadNext())[0]?.coupons[0];
+    if (coupon === undefined) {
+      throw new Error("no coupon");
+    }
+
+    await client.reveal(structuredClone(coupon));
+    await client.reveal({ ...coupon, feedId: "" });
+    await client.reveal({ ...coupon, feedId: "f".repeat(65) });
+
+    const bodies = api.receivedOf("POST", "/v1/me/coupon-codes").map(bodyOf);
+    expect(bodies).toEqual([fixtureJson("requests/revealCoupon"), { couponId: coupon.id }, { couponId: coupon.id }]);
   });
 
   it.each<[string, RevealUnavailableReason]>([

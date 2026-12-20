@@ -139,6 +139,8 @@ function App({ user }: { user: User | null }) {
 ```
 
 It returns `null` until the client exists, after the first render, and while no user is signed in.
+A client starts sending (the consent, with a token from your callback) as soon as it is created, so
+create it in the browser or the app, never while rendering on a server.
 
 ## Offers, categories, and the detail
 
@@ -181,8 +183,9 @@ Report each offer of a list with `client.offerBecameVisible(offer)` and
 `client.offerBecameHidden(offer)`: visible when at least half of it is on screen, hidden when less
 is. On the web, `useOfferVisibility(client, offer)` returns a ref that does it with an
 `IntersectionObserver`; in React Native, call the two from your list's `onViewableItemsChanged`
-with `itemVisiblePercentThreshold: 50`. An offer
-visible for one second counts as one view, once per feed load; the SDK keeps the timer, sends the
+with `itemVisiblePercentThreshold: 50`. Offers are plain data: keep them, or copies, in your state
+or query cache; the client knows an offer's list load by its `feedId`. An offer visible for one
+second counts as one view, once per feed load; the SDK keeps the timer, sends the
 views in batches, and drops them when the user has not given analytics consent. When VeraHub or
 the connection fails, it sends again after pauses growing from 5 seconds to 5 minutes; when VeraHub
 refuses the consent or the views for good, it stops sending until the consent changes. When the
@@ -265,7 +268,7 @@ and the error's `retryAfter` says how many seconds to wait. After many reveals i
 kind is `rateLimited` and the wait can be up to a minute, so tell the user when they can try again.
 
 To see what the SDK does, pass `logLevel: "info"` (or `"debug"`) and filter the console for
-`[VeraHub]`. Logs never contain a token or a code; they name each request by its path, offer and
+`[VeraHub]`. The SDK never logs a token or a code; it names each request by its path, offer and
 coupon code ids included, so keep logging off in the app you release.
 
 ## Versions

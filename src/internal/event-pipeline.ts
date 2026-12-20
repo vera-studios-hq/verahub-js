@@ -56,7 +56,6 @@ export class EventPipeline {
   /** The send under way; every flush waits for it. */
   private sending: Promise<void> | null = null;
   private flushAgain = false;
-  private keepaliveAgain = false;
   private ended = false;
   private readonly loop = new AbortController();
   private started = false;
@@ -134,34 +133,31 @@ export class EventPipeline {
   /**
    * Sends the consent if it has not been sent, then the queue in batches; does nothing while sends
    * are paused or stopped. A send under way is not started twice: the call waits for it, and it
-   * sends once more for what was queued meanwhile. With `keepalive`, the requests outlive the page.
+   * sends once more for what was queued meanwhile. Its requests outlive the page
+   * (`keepalive`), so a send under way when the user closes it still arrives.
    */
-  flush(options: { readonly keepalive?: boolean } = {}): Promise<void> {
+  flush(): Promise<void> {
     if (this.ended) {
       return Promise.resolve();
     }
     if (this.sending !== null) {
       this.flushAgain = true;
-      this.keepaliveAgain ||= options.keepalive === true;
       return this.sending;
     }
-    const sending = this.sendUntilDone(options.keepalive === true).finally(() => {
+    const sending = this.sendUntilDone().finally(() => {
       this.sending = null;
     });
     this.sending = sending;
     return sending;
   }
 
-  private async sendUntilDone(keepalive: boolean): Promise<void> {
-    let withKeepalive = keepalive;
+  private async sendUntilDone(): Promise<void> {
     do {
       this.flushAgain = false;
       if (!this.mayFlush()) {
         return;
       }
-      await this.flushOnce(withKeepalive);
-      withKeepalive = this.keepaliveAgain;
-      this.keepaliveAgain = false;
+      await this.flushOnce();
     } while (this.flushAgain && !this.ended);
   }
 
@@ -178,7 +174,7 @@ export class EventPipeline {
     return this.pausedUntil === null || this.session.clock.now() >= this.pausedUntil;
   }
 
-  private async flushOnce(keepalive: boolean): Promise<void> {
+  private async flushOnce(): Promise<void> {
     const consent = this.consent;
     const version = this.version;
     if (!consent.analytics) {
@@ -193,7 +189,7 @@ export class EventPipeline {
           path: ["consent"],
           body: () => body,
           precondition: () => this.version === version,
-          keepalive,
+          keepalive: true,
         });
         this.sentVersion = version;
         this.succeeded();
@@ -232,7 +228,7 @@ export class EventPipeline {
           path: ["events"],
           body: () => ({ sentAt: formatDate(this.session.clock.now()), events: batch }),
           precondition: () => this.consent.analytics && this.withdrawals === withdrawals,
-          keepalive,
+          keepalive: true,
         });
         this.queue = this.queue.filter((queued) => !ids.has(queued.event.id));
         this.succeeded();

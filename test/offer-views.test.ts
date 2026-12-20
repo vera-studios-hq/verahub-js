@@ -243,23 +243,31 @@ describe("offer views", () => {
     expect(harness.sentViews).toEqual([{ offerId: "o-1", feedId: offer.feedId }]);
   });
 
-  it("counts a copy of a detail's offer opened with a listed feedId once, and not the detail's own offer", async () => {
+  it("counts a detail's offer opened with the feedId of a load this client listed, once with its copies", async () => {
     const api = new FakeAPI();
     api.on("GET", "/v1/me/offers/o-1", answers.ok("responses/getOffer.200"));
     const harness = new ViewHarness(api);
     const [listed] = await harness.feed();
     const { offer } = await harness.client.offerDetail("o-1", listed.feedId);
+    expect(offer.feedId).toBe(listed.feedId);
+
     harness.client.offerBecameVisible(offer);
-    await harness.pass(6);
-    expect(harness.sentViews).toEqual([]);
-    const copy = structuredClone(offer);
-    harness.client.offerBecameVisible(copy);
     await harness.timersWaiting(2);
     await harness.pass(6);
-    harness.client.offerBecameHidden(copy);
+    harness.client.offerBecameHidden(offer);
     harness.client.offerBecameVisible(structuredClone(offer));
     await harness.pass(6);
+
     expect(harness.sentViews).toEqual([{ offerId: offer.id, feedId: listed.feedId }]);
+  });
+
+  it("does not count views reported to another client than the one that listed the offer", async () => {
+    const harness = new ViewHarness();
+    const other = new ViewHarness();
+    const [offer] = await harness.feed();
+    other.client.offerBecameVisible(offer);
+    await other.pass(10);
+    expect(other.sentViews).toEqual([]);
   });
 
   it("does not count a copy of an offer whose feed load this client did not list", async () => {
@@ -293,8 +301,8 @@ describe("offer views", () => {
     harness.background.goToBackground();
     await eventually("the send", () => harness.sentViews.length === 1);
     expect(harness.api.receivedOf("POST", "/v1/me/events")[0]?.keepalive).toBe(true);
-    // The periodic send's own requests do not need to outlive the page.
-    expect(harness.api.receivedOf("PUT", "/v1/me/consent")[0]?.keepalive).toBe(false);
+    // Every send outlives the page, so one under way when the user closes it still arrives.
+    expect(harness.api.receivedOf("PUT", "/v1/me/consent")[0]?.keepalive).toBe(true);
   });
 
   it("sends a paused consent when the app goes to the background", async () => {

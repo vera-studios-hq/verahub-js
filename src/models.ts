@@ -123,6 +123,12 @@ export interface Coupon {
   readonly nextRevealAt: Date | null;
   /** Where a tap leads. */
   readonly clickOut: ClickOut;
+  /**
+   * The id of the list load its offer came from, which its reveal names, so a tap on the code's
+   * link counts for that list; `null` for a coupon of an offer not taken from a list. Opaque: do
+   * not parse it.
+   */
+  readonly feedId: string | null;
 }
 
 /** An offer with the user's coupon codes from it, from `client.offerDetail(…)`. */

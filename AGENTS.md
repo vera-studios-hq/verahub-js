@@ -75,8 +75,10 @@ a change of behaviour it describes, lands in all three.
   failed request before it fails as `noConnection`.
 - Offer views: one second at least half visible, once per feed load and offer, only with
   analytics consent and after the consent was sent; never for an offer whose feed load the SDK
-  did not list itself, such as a detail opened with an app-passed `feedId`; `sentAt` is stamped
-  at each attempt. The queue is in memory, sent every 5 seconds, at 20 events, and when the app
+  did not list itself, such as a detail opened with an app-passed `feedId`. The TypeScript SDK
+  knows a feed load by its id, so a detail's offer opened with the `feedId` of a load it listed
+  counts too, and its coupons carry their `feedId` as a public field. `sentAt` is stamped at each
+  attempt. The queue is in memory, sent every 5 seconds, at 20 events, and when the app
   goes to the background; an event is dropped after 3 failed sends. The send when the app goes
   to the background runs in background time from Foundation's expiring activity
   (`ProcessInfo.performExpiringActivity`, so no UIKit), asked for only with views to send, and
@@ -103,13 +105,10 @@ a change of behaviour it describes, lands in all three.
 
 ## How the TypeScript SDK follows the others
 
-- The public types are plain data (interfaces), so apps can keep them in React state or a query
-  cache. The feed load an offer or coupon came from lives beside the object the client returned
-  (`src/internal/feeds.ts`), not in it. A copy has none: its views count when its `feedId` is of a
-  feed load this client listed itself, also a copy of a detail's offer opened with such a `feedId`
-  (the client knows when that load was listed, and a view counts once per feed load and offer
-  either way); its detail opens with its `feedId`, and a reveal of a copied coupon names no feed
-  load.
+- The public types are plain data (interfaces), so apps can keep them, or copies, in React state
+  or a query cache. What ties an offer or a coupon to its list load is its `feedId`, a public
+  field of both (Swift and Kotlin keep the coupon's internal); the client remembers when it loaded
+  each list (`ViewTracker.recordListed`), so it needs no reference to the objects it returned.
 - Swift's and Kotlin's overloads are one method each, told apart by the argument:
   `offerDetail(offer)` or `offerDetail(offerId, feedId?)`, `reveal(coupon)` or `reveal(couponId)`.
 - Enumerations are string unions (`"coupon"`, `"rateLimited"`); a reveal's result is a union

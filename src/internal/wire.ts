@@ -13,7 +13,6 @@ import type {
   RemoteImage,
   RevealUnavailableReason,
 } from "../models.ts";
-import { type FeedLoad, withFeed } from "./feeds.ts";
 import type { Log } from "./log.ts";
 
 /** An answer, or a part of it, this SDK version cannot read. */
@@ -160,51 +159,46 @@ function clickOut(value: unknown, at: string): ClickOut {
   return { url: url(object(value, at), "url", at) };
 }
 
-function coupon(value: unknown, at: string, feed: FeedLoad | null): Coupon {
+function coupon(value: unknown, at: string, feedId: string | null): Coupon {
   const source = object(value, at);
-  return withFeed(
-    {
-      id: string(source, "id", at),
-      title: string(source, "title", at),
-      valueText: string(source, "valueText", at),
-      conditions: optionalString(source, "conditions", at),
-      endsAt: optionalDate(source, "endsAt", at),
-      nextRevealAt: optionalDate(source, "nextRevealAt", at),
-      clickOut: clickOut(field(source, "clickOut"), `${at}.clickOut`),
-    },
-    feed,
-  );
+  return {
+    id: string(source, "id", at),
+    title: string(source, "title", at),
+    valueText: string(source, "valueText", at),
+    conditions: optionalString(source, "conditions", at),
+    endsAt: optionalDate(source, "endsAt", at),
+    nextRevealAt: optionalDate(source, "nextRevealAt", at),
+    clickOut: clickOut(field(source, "clickOut"), `${at}.clickOut`),
+    feedId,
+  };
 }
 
 /** An offer, in the list and as the detail's own fields. */
-function offer(value: unknown, at: string, feed: FeedLoad | null, log: Log): Offer {
+function offer(value: unknown, at: string, feedId: string | null, log: Log): Offer {
   const source = object(value, at);
   const images = object(field(source, "images"), `${at}.images`);
-  return withFeed(
-    {
-      id: string(source, "id", at),
-      brand: brand(field(source, "brand"), `${at}.brand`),
-      valueText: string(source, "valueText", at),
-      title: string(source, "title", at),
-      subline: optionalString(source, "subline", at),
-      description: string(source, "description", at),
-      images: {
-        wide: image(field(images, "wide"), `${at}.images.wide`),
-        square: image(field(images, "square"), `${at}.images.square`),
-        tall: image(field(images, "tall"), `${at}.images.tall`),
-      },
-      categories: array(source, "categories", at).map((item, index) => {
-        const categoryAt = `${at}.categories[${String(index)}]`;
-        const category = object(item, categoryAt);
-        return { key: string(category, "key", categoryAt), name: string(category, "name", categoryAt) };
-      }),
-      coupons: readable(array(source, "coupons", at), "an offer's coupons", log, (item, itemAt) =>
-        coupon(item, itemAt, feed),
-      ),
-      feedId: feed?.id ?? null,
+  return {
+    id: string(source, "id", at),
+    brand: brand(field(source, "brand"), `${at}.brand`),
+    valueText: string(source, "valueText", at),
+    title: string(source, "title", at),
+    subline: optionalString(source, "subline", at),
+    description: string(source, "description", at),
+    images: {
+      wide: image(field(images, "wide"), `${at}.images.wide`),
+      square: image(field(images, "square"), `${at}.images.square`),
+      tall: image(field(images, "tall"), `${at}.images.tall`),
     },
-    feed,
-  );
+    categories: array(source, "categories", at).map((item, index) => {
+      const categoryAt = `${at}.categories[${String(index)}]`;
+      const category = object(item, categoryAt);
+      return { key: string(category, "key", categoryAt), name: string(category, "name", categoryAt) };
+    }),
+    coupons: readable(array(source, "coupons", at), "an offer's coupons", log, (item, itemAt) =>
+      coupon(item, itemAt, feedId),
+    ),
+    feedId,
+  };
 }
 
 export function couponCode(value: unknown, at = "the coupon code"): CouponCode {
@@ -237,8 +231,8 @@ export function couponCode(value: unknown, at = "the coupon code"): CouponCode {
 export interface OfferPage {
   readonly feedId: string;
   readonly nextCursor: string | null;
-  /** The page's offers, read once the page's feed load is known. */
-  readonly offers: (feed: FeedLoad) => Offer[];
+  /** The page's offers, read with the feedId of the list's first page. */
+  readonly offers: (feedId: string) => Offer[];
 }
 
 export function offerPage(value: unknown, log: Log): OfferPage {
@@ -247,7 +241,7 @@ export function offerPage(value: unknown, log: Log): OfferPage {
   return {
     feedId: string(source, "feedId", "the offer list"),
     nextCursor: optionalString(source, "nextCursor", "the offer list"),
-    offers: (feed) => readable(items, "the offers", log, (item, at) => offer(item, at, feed, log)),
+    offers: (feedId) => readable(items, "the offers", log, (item, at) => offer(item, at, feedId, log)),
   };
 }
 
@@ -263,11 +257,11 @@ export function categories(value: unknown, log: Log): CategorySummary[] {
   });
 }
 
-export function offerDetail(value: unknown, feed: FeedLoad | null, log: Log): OfferDetail {
+export function offerDetail(value: unknown, feedId: string | null, log: Log): OfferDetail {
   // The detail is the offer's own fields with the user's coupon codes beside them.
   const source = object(value, "the offer detail");
   return {
-    offer: offer(source, "the offer detail", feed, log),
+    offer: offer(source, "the offer detail", feedId, log),
     couponCodes: readable(array(source, "couponCodes", "the offer detail"), "an offer's coupon codes", log, couponCode),
   };
 }

@@ -48,8 +48,14 @@ export class TokenProvider {
       return this.pending;
     }
     const generation = this.generation;
-    // A callback that throws at once fails like one whose promise rejects.
-    const pending = Promise.resolve().then(() => this.callback(this.userId));
+    // A callback that throws at once fails like one whose promise rejects. A sign-out before it
+    // runs, such as a React StrictMode effect's cleanup, asks the app's backend for nothing.
+    const pending = Promise.resolve().then(() => {
+      if (generation !== this.generation) {
+        throw new Error("The client was signed out before it asked for a token.");
+      }
+      return this.callback(this.userId);
+    });
     this.pending = pending;
     pending.then(
       (token) => {

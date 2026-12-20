@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { act, cleanup, render, renderHook, waitFor } from "@testing-library/react";
-import { createElement, useMemo, type ReactNode } from "react";
+import { createElement, StrictMode, useMemo, type ReactNode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { VeraHubClient, VeraHubClientOptions } from "../../src/client.ts";
@@ -110,6 +110,41 @@ describe("usePagedList", () => {
     act(() => result.current.loadNext());
     await waitFor(() => expect(result.current.isComplete).toBe(true));
     expect(result.current.items.map((offer) => offer.id)).toEqual(["o-1", "o-2", "o-3"]);
+  });
+
+  it("loads one page under StrictMode and for a repeated loadNext", async () => {
+    const api = pagedAPI();
+    const client = makeClient(api);
+    const list = client.offers();
+    const { result } = renderHook(() => usePagedList(list), { wrapper: StrictMode });
+    act(() => result.current.loadNext());
+    await waitFor(() => expect(result.current.items.map((offer) => offer.id)).toEqual(["o-1", "o-2"]));
+    expect(api.receivedOf("GET", "/v1/me/offers")).toHaveLength(1);
+
+    act(() => {
+      result.current.loadNext();
+      result.current.loadNext();
+    });
+    await waitFor(() => expect(result.current.isComplete).toBe(true));
+    expect(api.receivedOf("GET", "/v1/me/offers")).toHaveLength(2);
+  });
+
+  it("shows a page a remount waits for", async () => {
+    const api = new FakeAPI();
+    const gate = new Gate();
+    api.on("GET", "/v1/me/offers", async () => {
+      await gate.wait();
+      return offerPage(["o-1"], "feed-a", null);
+    });
+    const list = makeClient(api).offers();
+    const first = renderHook(() => usePagedList(list));
+    first.unmount();
+    const second = renderHook(() => usePagedList(list));
+    expect(second.result.current.isLoading).toBe(true);
+    gate.open();
+    await waitFor(() => expect(second.result.current.items.map((offer) => offer.id)).toEqual(["o-1"]));
+    expect(second.result.current.isLoading).toBe(false);
+    expect(api.receivedOf("GET", "/v1/me/offers")).toHaveLength(1);
   });
 
   it("starts over with a new list and drops the old one's late answers", async () => {
