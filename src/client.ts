@@ -200,9 +200,9 @@ export class VeraHubClient {
    * holds a code of returns that code, so a repeated or retried reveal never gives a second one.
    */
   async reveal(coupon: Coupon | string): Promise<RevealResult> {
-    const couponId = checkedId(typeof coupon === "string" ? coupon : coupon.id, "couponNotFound", false);
+    const couponId = checkedId(idOf(coupon), "couponNotFound", false);
     // A coupon is the app's data by now: a feedId VeraHub would refuse is left out.
-    const feedId = typeof coupon === "string" ? null : passedFeedId(coupon.feedId);
+    const feedId = typeof coupon === "object" && coupon !== null ? passedFeedId(coupon.feedId) : null;
     const body = feedId === null ? { couponId } : { couponId, feedId };
     const endpoint = { method: "POST", path: ["coupon-codes"], body: () => body } as const;
     let received;
@@ -249,14 +249,15 @@ export class VeraHubClient {
    * @param comment What the user says about the code, as they typed it: at most 500 Unicode code
    *   points (`[...comment].length`) as passed, with the line feed as its only control character;
    *   tabs, carriage returns, and other control characters are refused. VeraHub refuses a comment
-   *   that breaks these rules, which rejects as `unexpected`. VeraHub stores it trimmed, and an
-   *   empty or blank one as none.
+   *   that breaks these rules, which rejects as `unexpected`; a comment that is not a string
+   *   rejects as `unexpected` without a request. VeraHub stores it trimmed, and an empty or blank
+   *   one as none.
    */
   async reportCouponCode(couponCode: CouponCode | string, comment?: string | null): Promise<CodeReportResult> {
-    const id = checkedId(typeof couponCode === "string" ? couponCode : couponCode.id, "couponCodeNotFound");
+    const id = checkedId(idOf(couponCode), "couponCodeNotFound");
     if (comment !== undefined && comment !== null && typeof comment !== "string") {
-      // A JavaScript app can pass any value; VeraHub would refuse it as an invalid request.
-      throw new VeraHubError("unexpected", "The comment of a code report must be a string.");
+      // A JavaScript app can pass any value: only a string, which the spec names, leaves the device.
+      throw new VeraHubError("unexpected", "The comment of a code report must be a string; nothing was sent.");
     }
     const body = comment === undefined || comment === null ? {} : { comment };
     const endpoint = { method: "POST", path: ["coupon-codes", id, "reports"], body: () => body } as const;
@@ -348,6 +349,14 @@ export class VeraHubClient {
     }
     void this.pipeline.flush();
   }
+}
+
+/**
+ * The id of an object the client returned, or the id passed instead. A JavaScript app can pass any
+ * value: one that is neither goes to `checkedId`, which rejects it as not found without a request.
+ */
+function idOf(value: { readonly id: string } | string): unknown {
+  return typeof value === "object" && value !== null ? value.id : value;
 }
 
 /** A `feedId` the app passed: left out when VeraHub would refuse it, so a stored value never fails the call. */

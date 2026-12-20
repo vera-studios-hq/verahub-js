@@ -273,7 +273,7 @@ export function makeClient(api: FakeAPI, setup: ClientSetup = {}): VeraHubClient
     withDependencies(options, {
       transport: api.transport,
       clock: setup.clock ?? new ManualClock(),
-      clientHeader: setup.clientHeader ?? (() => 'sdk="js/0.2.0", os="linux"'),
+      clientHeader: setup.clientHeader ?? (() => 'sdk="js/0.3.0", os="linux"'),
       observeBackground: (onBackground) => {
         if (background !== undefined) {
           background.goToBackground = onBackground;

@@ -272,34 +272,37 @@ A code can be reported once in 24 hours; within them a report answers `alreadyRe
 report can also answer `alreadyReported`: thank the user either way. `notAllowed` is VeraHub
 refusing the report for a reason this SDK version does not know; nothing was stored. `codeReport`
 says whether a report is allowed now and, after one, `nextReportAt`; read it again with the code
-after a report. It is `null` only when VeraHub's answer did not carry it.
+after a report. It is `null` when VeraHub's answer did not carry it, or carried one this SDK
+version cannot read.
 
 A comment holds up to 500 Unicode code points (`[...comment].length`) as you pass it, and its only
 allowed control character is the line feed: tabs, carriage returns (so `\r\n`), and other control
 characters are refused. VeraHub refuses a comment that breaks these rules, and the call rejects as
-`unexpected`, so limit and clean the text field before you pass it. VeraHub stores the comment
-trimmed, and a blank one as none. `reportCouponCode(couponCodeId, comment)` reports by id; an id the
+`unexpected`, so limit and clean the text field before you pass it: shorten it with
+`Array.from(comment).slice(0, 500).join("")`, not `comment.slice(0, 500)`, which can split a
+character in two. A comment that is not a string is never sent: the call rejects as `unexpected`.
+VeraHub stores the comment trimmed, and a blank one as none. `reportCouponCode(couponCodeId, comment)` reports by id; an id the
 user holds no code with rejects as `couponCodeNotFound`.
 
 ## Errors
 
 Calls reject with a `VeraHubError`; branch on its `kind`:
 
-| Kind                 | What happened                                                                |
-| -------------------- | ---------------------------------------------------------------------------- |
-| `noConnection`       | VeraHub cannot be reached: the device is offline, or the browser refused it. |
-| `serviceUnavailable` | VeraHub cannot answer now, also after retrying; see `retryAfter`.            |
-| `rateLimited`        | Too many requests in a short time; try again after `retryAfter`.             |
-| `signedOut`          | The client was signed out; create a new one.                                 |
-| `userDeleted`        | Your backend deleted the user at VeraHub; call `signOut()`.                  |
-| `userMismatch`       | The token callback returned a token of another user; nothing shown.          |
-| `offerNotFound`      | The offer is no longer listed; reload.                                       |
-| `couponNotFound`     | No coupon has the id a reveal named; reload the offer.                       |
-| `couponCodeNotFound` | The user holds no coupon code with this id.                                  |
-| `listExpired`        | VeraHub can no longer continue the list; start a new one.                    |
-| `sdkUnsupported`     | This SDK version is no longer served; update it.                             |
-| `misconfigured`      | An invalid `userId`, no benefit kinds, an unusable token, or no `fetch`.     |
-| `unexpected`         | An answer this SDK version does not understand; quote the request id.        |
+| Kind                 | What happened                                                                                       |
+| -------------------- | --------------------------------------------------------------------------------------------------- |
+| `noConnection`       | VeraHub cannot be reached: the device is offline, or the browser refused it.                        |
+| `serviceUnavailable` | VeraHub cannot answer now, also after retrying; see `retryAfter`.                                   |
+| `rateLimited`        | Too many requests in a short time; try again after `retryAfter`.                                    |
+| `signedOut`          | The client was signed out; create a new one.                                                        |
+| `userDeleted`        | Your backend deleted the user at VeraHub; call `signOut()`.                                         |
+| `userMismatch`       | The token callback returned a token of another user; nothing shown.                                 |
+| `offerNotFound`      | The offer is no longer listed; reload.                                                              |
+| `couponNotFound`     | No coupon has the id a reveal named; reload the offer.                                              |
+| `couponCodeNotFound` | The user holds no coupon code with this id.                                                         |
+| `listExpired`        | VeraHub can no longer continue the list; start a new one.                                           |
+| `sdkUnsupported`     | This SDK version is no longer served; update it.                                                    |
+| `misconfigured`      | An invalid `userId`, no benefit kinds, an unusable token, or no `fetch`.                            |
+| `unexpected`         | An answer this SDK version does not understand (quote the request id), or a value it will not send. |
 
 Its `message` is for developers; show users your own words. An error your token callback throws is
 rethrown unchanged. A reveal that gives no code is a result, not an error, and so is a report that

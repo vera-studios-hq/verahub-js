@@ -10,7 +10,10 @@ const consoleSink: LogSink = (level, line) => {
   console[level](line);
 };
 
-/** The SDK's log, off by default. It never contains a token, a code, or the `userId`. */
+/**
+ * The SDK's log, off by default. It never contains a token, a code, a report's comment, or the
+ * `userId`.
+ */
 export class Log {
   private readonly level: number;
 

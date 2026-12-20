@@ -24,8 +24,9 @@
  * - `misconfigured`: the client is set up wrongly: an invalid `userId`, no benefit kinds stated, a
  *   token callback that returns an empty value or one with characters a token cannot have, or
  *   tokens VeraHub refuses, such as tokens of another environment. The message says which.
- * - `unexpected`: VeraHub answered something this SDK version does not understand. Quote the
- *   request id, if there is one, when reporting it.
+ * - `unexpected`: VeraHub answered something this SDK version does not understand, or the SDK
+ *   refused to send a value VeraHub would refuse, such as a report's comment that is not a string.
+ *   Quote the request id, if there is one, when reporting it.
  */
 export type VeraHubErrorKind =
   | "noConnection"

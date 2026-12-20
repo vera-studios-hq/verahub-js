@@ -177,11 +177,11 @@ export class Session {
       if (!(error instanceof Unreadable) && !(error instanceof SyntaxError)) {
         throw error;
       }
-      this.log.error(`${logName(endpoint)}: cannot read the answer: ${error.message}`);
-      throw new VeraHubError(
-        "unexpected",
-        `VeraHub's answer does not match what this SDK version expects: ${error.message}.`,
-      );
+      // The engine's text of a JSON syntax error quotes the answer, which can hold a code or a
+      // report's comment: only an unreadable field's path, which holds no value, is named.
+      const reason = error instanceof Unreadable ? error.message : "it is not JSON";
+      this.log.error(`${logName(endpoint)}: cannot read the answer: ${reason}`);
+      throw new VeraHubError("unexpected", `VeraHub's answer does not match what this SDK version expects: ${reason}.`);
     }
   }
 

@@ -229,7 +229,7 @@ describe("the preview", () => {
 
     // A comment VeraHub refuses fails before the coupon code is looked up, as on a deployment:
     // 501 code points as sent, though 500 after trimming; a tab; a carriage return.
-    for (const comment of [`${"😀".repeat(500)} `, "a\tb", "line\r\n"]) {
+    for (const comment of [`${"😀".repeat(500)} `, "a\tb", "line\r\n", "a\u0000b", "a\u007fb", "a\u0085b"]) {
       const error = await veraHubError(() => client.reportCouponCode("nope", comment));
       expect(error.kind).toBe("unexpected");
       expect(error.status).toBe(400);
@@ -239,7 +239,7 @@ describe("the preview", () => {
     if (revealed.type !== "revealed") {
       throw new Error("expected a new code");
     }
-    expect((await client.reportCouponCode(revealed.couponCode, `${"😀".repeat(499)}\n`)).type).toBe("reported");
+    expect((await client.reportCouponCode(revealed.couponCode, `${"😀".repeat(498)}\u00a0\n`)).type).toBe("reported");
     expect((await veraHubError(() => client.reportCouponCode("nope"))).kind).toBe("couponCodeNotFound");
   });
 

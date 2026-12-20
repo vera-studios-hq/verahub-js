@@ -58,6 +58,12 @@ describe.runIf(target !== null)("in a browser against a deployment", () => {
       const result = await client.reveal(coupon);
       expect(result).toMatchObject({ type: "revealed", created: true });
       expect(await client.couponCodes().loadNext()).toHaveLength(1);
+      // A code report, a POST whose preflight names the VeraHub headers on a route of its own.
+      if (result.type !== "revealed") {
+        throw new Error("The reveal gave no coupon code");
+      }
+      const report = await client.reportCouponCode(result.couponCode, "SDK browser test; please ignore.");
+      expect(report.type).toBe("reported");
 
       // The consent the client sent at its start, and a view sent as the page goes to the background.
       await expect.poll(() => lines.some((line) => line.includes("PUT /v1/me/consent: 200"))).toBe(true);

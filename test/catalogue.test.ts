@@ -228,8 +228,8 @@ describe("the catalogue", () => {
     expect(quoted("a".repeat(200))).toHaveLength(130);
     expect(quoted("😀".repeat(200))).toHaveLength(130);
     expect(
-      clientHeader({ sdk: "js/0.2.0", os: null, app: null, build: null, device: null, locale: "", tz: "UTC" }),
-    ).toBe('sdk="js/0.2.0", tz="UTC"');
+      clientHeader({ sdk: "js/0.3.0", os: null, app: null, build: null, device: null, locale: "", tz: "UTC" }),
+    ).toBe('sdk="js/0.3.0", tz="UTC"');
   });
 
   it("names the platform from the user agent, and the version only where it is truthful", () => {

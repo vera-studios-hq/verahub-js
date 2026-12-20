@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { ConnectionError } from "../src/internal/transport.ts";
 import {
   answers,
   bodyOf,
@@ -8,7 +9,10 @@ import {
   fixture,
   fixtureJson,
   lastPage,
+  LogLines,
   makeClient,
+  ManualClock,
+  drive,
   veraHubError,
 } from "./support/support.ts";
 
@@ -109,14 +113,78 @@ describe("code reports", () => {
     expect(await client.reportCouponCode(COUPON_CODE)).toEqual({ type: "notAllowed" });
   });
 
-  it("reject a comment that is not a string without a request", async () => {
+  it("send an empty object for a null comment", async () => {
     const api = new FakeAPI();
-    const error = await veraHubError(() =>
+    api.on("POST", REPORTS, { status: 201, body: fixture("responses/reportCouponCode.201") });
+    await makeClient(api).reportCouponCode(COUPON_CODE, null);
+    expect(api.receivedOf("POST", REPORTS).map((request) => request.body)).toEqual(["{}"]);
+  });
+
+  it.each([42, { text: "x", email: "a@example.com" }, () => "x"])(
+    "send no comment that is not a string: %s",
+    async (comment) => {
+      const api = new FakeAPI();
       // @ts-expect-error -- a JavaScript app can pass any value
-      makeClient(api).reportCouponCode(COUPON_CODE, 42),
-    );
-    expect(error.kind).toBe("unexpected");
-    expect(api.receivedOf("POST", REPORTS)).toEqual([]);
+      const error = await veraHubError(() => makeClient(api).reportCouponCode(COUPON_CODE, comment));
+      expect(error.kind).toBe("unexpected");
+      expect(api.receivedOf("POST", REPORTS)).toEqual([]);
+    },
+  );
+
+  it("reject a value that is no coupon code as couponCodeNotFound without a request", async () => {
+    const api = new FakeAPI();
+    const client = makeClient(api);
+    for (const value of [undefined, null, 42]) {
+      // @ts-expect-error -- a JavaScript app can pass any value
+      expect((await veraHubError(() => client.reportCouponCode(value))).kind).toBe("couponCodeNotFound");
+      // @ts-expect-error -- a JavaScript app can pass any value
+      expect((await veraHubError(() => client.reveal(value))).kind).toBe("couponNotFound");
+    }
+    expect(api.received.filter((request) => request.method === "POST")).toEqual([]);
+  });
+
+  it("answer alreadyReported when the report is retried after its answer was lost", async () => {
+    const api = new FakeAPI();
+    let attempts = 0;
+    api.on("POST", REPORTS, () => {
+      attempts += 1;
+      if (attempts === 1) {
+        throw new ConnectionError("failed", "The connection was lost.");
+      }
+      return answers.problem("already-reported");
+    });
+    const clock = new ManualClock();
+    const result = await drive(clock, makeClient(api, { clock }).reportCouponCode(COUPON_CODE, "x"));
+    expect(result).toEqual({ type: "alreadyReported", nextReportAt: date("2026-12-08T18:05:00.000Z") });
+    expect(attempts).toBe(2);
+  });
+
+  it("never write the comment to the log, whatever VeraHub answers", async () => {
+    // The engine's text of a JSON syntax error quotes about ten characters around the error: the
+    // marker is short enough to show up in it.
+    const marker = "SECRET";
+    const comment = `my ${marker} note`;
+    const answersInTurn = [
+      {
+        status: 201,
+        body: fixture("responses/reportCouponCode.201").replace("The shop says the code is not valid.", comment),
+      },
+      answers.problem("request-invalid"),
+      answers.problem("coupon-code-not-found"),
+      answers.problem("already-reported"),
+      // A malformed answer whose syntax error the engine would quote with the comment.
+      { status: 201, body: `{"comment": x${marker}}` },
+    ];
+    const api = new FakeAPI();
+    api.on("POST", REPORTS, () => answersInTurn.shift() ?? answers.noContent);
+    const log = new LogLines();
+    const client = makeClient(api, { log });
+    const messages: string[] = [];
+    for (let index = 0; index < 5; index++) {
+      await client.reportCouponCode(COUPON_CODE, comment).catch((error: unknown) => messages.push(String(error)));
+    }
+    expect(log.lines.length).toBeGreaterThan(0);
+    expect([...log.lines, ...messages].filter((line) => line.includes(marker))).toEqual([]);
   });
 
   it("reject another refusal status as an error", async () => {
