@@ -58,6 +58,8 @@ export class Problem extends Error {
     readonly detail: string | null,
     readonly requestId: string | null,
     readonly retryAfter: number | null,
+    /** The problem's JSON, for a call that reads a problem's extension. */
+    readonly body: string,
   ) {
     super(`VeraHub answered ${String(status)}${code === null ? "" : ` ${code}`}`);
     this.name = "Problem";
@@ -368,6 +370,7 @@ function problemOf(response: HttpResponse): Problem {
     fields.detail,
     fields.requestId ?? response.header("X-Request-Id"),
     retryAfterOf(response.header("Retry-After")),
+    response.body,
   );
 }
 

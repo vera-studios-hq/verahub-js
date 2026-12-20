@@ -111,7 +111,8 @@ a change of behaviour it describes, lands in all three.
   field of both (Swift and Kotlin keep the coupon's internal); the client remembers when it loaded
   each list (`ViewTracker.recordListed`), so it needs no reference to the objects it returned.
 - Swift's and Kotlin's overloads are one method each, told apart by the argument:
-  `offerDetail(offer)` or `offerDetail(offerId, feedId?)`, `reveal(coupon)` or `reveal(couponId)`.
+  `offerDetail(offer)` or `offerDetail(offerId, feedId?)`, `reveal(coupon)` or `reveal(couponId)`,
+  `reportCouponCode(couponCode, comment?)` or `reportCouponCode(couponCodeId, comment?)`.
 - Enumerations are string unions (`"coupon"`, `"rateLimited"`); a reveal's result is a union
   tagged by `type`. JavaScript callers can pass any value, so the client checks what it is given
   at runtime: unknown benefit kinds are left out, and a token callback's value that is not a

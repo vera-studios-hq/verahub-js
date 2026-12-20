@@ -16,7 +16,8 @@
  * - `offerNotFound`: the offer is no longer listed for the user. Reload the list.
  * - `couponNotFound`: no coupon has the id a reveal named. Reload the offer. A coupon that exists
  *   but cannot be revealed now is an `unavailable` `RevealResult` instead.
- * - `couponCodeNotFound`: the user holds no coupon code with the id passed to `couponCode(…)`.
+ * - `couponCodeNotFound`: the user holds no coupon code with the id passed to `couponCode(…)` or
+ *   `reportCouponCode(…)`.
  * - `listExpired`: VeraHub can no longer continue this list. Start a new one with `offers(…)` or
  *   `couponCodes(…)`.
  * - `sdkUnsupported`: this SDK version is no longer served. Update the app's VeraHub SDK.
@@ -45,7 +46,8 @@ export type VeraHubErrorKind =
  * The error the client's calls reject with. Branch on {@link VeraHubError.kind}; show users your
  * own words, not `message`, which is for developers.
  *
- * A reveal that does not give the user a coupon code is not an error: it is a `RevealResult`.
+ * A reveal that does not give the user a coupon code is not an error: it is a `RevealResult`; nor is
+ * a report of a coupon code that VeraHub did not store: it is a `CodeReportResult`.
  * An error thrown by your token callback is rethrown unchanged by the call that needed the token;
  * the client calls the callback again for a later call, and, after growing pauses, for its own
  * background sends.

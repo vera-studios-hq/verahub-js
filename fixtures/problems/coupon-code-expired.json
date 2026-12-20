@@ -1,0 +1,7 @@
+{
+  "type": "/problems/coupon-code-expired",
+  "code": "coupon-code-expired",
+  "title": "Conflict",
+  "status": 409,
+  "detail": "This coupon code has expired, so it cannot be reported."
+}

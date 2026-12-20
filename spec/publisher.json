@@ -733,6 +733,9 @@
                         "height": 256
                       }
                     }
+                  },
+                  "codeReport": {
+                    "allowed": true
                   }
                 }
               }
@@ -783,6 +786,9 @@
                         "height": 256
                       }
                     }
+                  },
+                  "codeReport": {
+                    "allowed": true
                   }
                 }
               }
@@ -1104,6 +1110,9 @@
                             "height": 256
                           }
                         }
+                      },
+                      "codeReport": {
+                        "allowed": true
                       }
                     }
                   ]
@@ -1315,6 +1324,9 @@
                         "height": 256
                       }
                     }
+                  },
+                  "codeReport": {
+                    "allowed": true
                   }
                 }
               }
@@ -1489,6 +1501,303 @@
           }
         },
         "summary": "Get one of the user's coupon codes",
+        "security": [
+          {
+            "userToken": []
+          }
+        ]
+      }
+    },
+    "/v1/me/coupon-codes/{couponCodeId}/reports": {
+      "post": {
+        "operationId": "reportCouponCode",
+        "parameters": [
+          {
+            "name": "couponCodeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          },
+          {
+            "$ref": "#/components/parameters/VeraHubClient"
+          },
+          {
+            "$ref": "#/components/parameters/VeraHubExpectedUser"
+          },
+          {
+            "$ref": "#/components/parameters/VeraHubBenefitKinds"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodeReportRequest"
+              },
+              "example": {
+                "comment": "The shop says the code is not valid."
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeReport"
+                },
+                "example": {
+                  "id": "019a9a41-5b20-7c83-8e1f-2d4b6c8a0f35",
+                  "couponCodeId": "019a8f2e-7c41-7d30-9b5e-3f0c2a6d8e14",
+                  "comment": "The shop says the code is not valid.",
+                  "createdAt": "2026-12-07T18:05:00.000Z",
+                  "nextReportAt": "2026-12-08T18:05:00.000Z"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/UserCacheControl"
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request: `request-invalid`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "examples": {
+                  "request-invalid": {
+                    "$ref": "#/components/examples/request-invalid"
+                  },
+                  "body-not-json": {
+                    "$ref": "#/components/examples/body-not-json"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/UserCacheControl"
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized: `user-token-expired`, `user-token-invalid`, `user-not-found`.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "The scheme the credential takes: `Bearer`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/UserCacheControl"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "examples": {
+                  "user-token-expired": {
+                    "$ref": "#/components/examples/user-token-expired"
+                  },
+                  "user-token-invalid": {
+                    "$ref": "#/components/examples/user-token-invalid"
+                  },
+                  "user-not-found": {
+                    "$ref": "#/components/examples/user-not-found"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden: `user-mismatch`, `sdk-unsupported`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "examples": {
+                  "user-mismatch": {
+                    "$ref": "#/components/examples/user-mismatch"
+                  },
+                  "sdk-unsupported": {
+                    "$ref": "#/components/examples/sdk-unsupported"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/UserCacheControl"
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found: `coupon-code-not-found`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "examples": {
+                  "coupon-code-not-found": {
+                    "$ref": "#/components/examples/coupon-code-not-found"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/UserCacheControl"
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: `coupon-code-expired`, `already-reported`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "examples": {
+                  "coupon-code-expired": {
+                    "$ref": "#/components/examples/coupon-code-expired"
+                  },
+                  "already-reported": {
+                    "$ref": "#/components/examples/already-reported"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/UserCacheControl"
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "examples": {
+                  "body-too-large": {
+                    "$ref": "#/components/examples/body-too-large"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/UserCacheControl"
+              }
+            }
+          },
+          "414": {
+            "description": "URI Too Long.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "examples": {
+                  "path-parameter-too-long": {
+                    "$ref": "#/components/examples/path-parameter-too-long"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/UserCacheControl"
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported Media Type.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "examples": {
+                  "body-charset-unsupported": {
+                    "$ref": "#/components/examples/body-charset-unsupported"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/UserCacheControl"
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests: `rate-limited`.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/UserCacheControl"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "examples": {
+                  "rate-limited": {
+                    "$ref": "#/components/examples/rate-limited"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "examples": {
+                  "internal-server-error": {
+                    "$ref": "#/components/examples/internal-server-error"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/UserCacheControl"
+              }
+            }
+          }
+        },
+        "summary": "Report that one of the user's coupon codes did not work at the brand's shop: once per coupon code in 24 hours, not for an expired one. The body is optional",
         "security": [
           {
             "userToken": []
@@ -1915,6 +2224,9 @@
                             "height": 256
                           }
                         }
+                      },
+                      "codeReport": {
+                        "allowed": true
                       }
                     }
                   ]
@@ -2667,6 +2979,66 @@
         ],
         "additionalProperties": false
       },
+      "CodeReport": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "couponCodeId": {
+            "type": "string"
+          },
+          "comment": {
+            "description": "The comment as stored: trimmed; absent when the user wrote none.",
+            "type": "string"
+          },
+          "createdAt": {
+            "description": "When the report was made.",
+            "type": "string",
+            "format": "date-time"
+          },
+          "nextReportAt": {
+            "description": "When the coupon code can be reported again, 24 hours after this report: the same as its `codeReport.nextReportAt`.",
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "couponCodeId",
+          "createdAt",
+          "nextReportAt"
+        ]
+      },
+      "CodeReportRequest": {
+        "type": "object",
+        "properties": {
+          "comment": {
+            "type": "string",
+            "pattern": "^[^\\u0000-\\u0009\\u000B-\\u001F\\u007F-\\u009F]*$",
+            "maxLength": 500,
+            "description": "What the user says about the code, as they typed it: at most 500 Unicode code points, and no control characters other than newlines. Stored trimmed; an empty or blank one counts as none."
+          }
+        },
+        "additionalProperties": false
+      },
+      "CodeReportState": {
+        "type": "object",
+        "properties": {
+          "allowed": {
+            "type": "boolean",
+            "description": "Whether the user can report the code now: false for an expired code and within 24 hours of its last report, and possibly for other reasons later. Read it rather than working it out."
+          },
+          "nextReportAt": {
+            "description": "While a report of the last 24 hours blocks a new one: when it can be reported again.",
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "allowed"
+        ]
+      },
       "Consent": {
         "type": "object",
         "properties": {
@@ -2763,6 +3135,10 @@
           },
           "offer": {
             "$ref": "#/components/schemas/CouponCodeOffer"
+          },
+          "codeReport": {
+            "$ref": "#/components/schemas/CodeReportState",
+            "description": "Whether the user can report now that the code did not work at the brand's shop (`POST /v1/me/coupon-codes/{couponCodeId}/reports`)."
           }
         },
         "required": [
@@ -2772,7 +3148,8 @@
           "expired",
           "clickOut",
           "coupon",
-          "offer"
+          "offer",
+          "codeReport"
         ]
       },
       "CouponCodeCoupon": {
@@ -3370,6 +3747,10 @@
               "type": "string"
             }
           },
+          "nextReportAt": {
+            "description": "`already-reported` only: when the coupon code can be reported again (RFC 3339).",
+            "type": "string"
+          },
           "errors": {
             "description": "Each invalid field of a rejected request.",
             "type": "array",
@@ -3561,6 +3942,17 @@
       }
     },
     "examples": {
+      "already-reported": {
+        "summary": "This coupon code was reported within the last 24 hours; nothing was stored.",
+        "value": {
+          "type": "/problems/already-reported",
+          "code": "already-reported",
+          "title": "Conflict",
+          "status": 409,
+          "detail": "This coupon code was reported within the last 24 hours; nothing was stored.",
+          "nextReportAt": "2026-12-08T18:05:00.000Z"
+        }
+      },
       "body-charset-unsupported": {
         "summary": "unsupported charset \"LATIN1\"",
         "value": {
@@ -3586,6 +3978,16 @@
           "title": "Payload Too Large",
           "status": 413,
           "detail": "request entity too large"
+        }
+      },
+      "coupon-code-expired": {
+        "summary": "This coupon code has expired, so it cannot be reported.",
+        "value": {
+          "type": "/problems/coupon-code-expired",
+          "code": "coupon-code-expired",
+          "title": "Conflict",
+          "status": 409,
+          "detail": "This coupon code has expired, so it cannot be reported."
         }
       },
       "coupon-code-not-found": {

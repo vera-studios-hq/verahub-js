@@ -4,6 +4,8 @@
 
 import type {
   Brand,
+  CodeReport,
+  CodeReportState,
   CategorySummary,
   ClickOut,
   Coupon,
@@ -225,6 +227,35 @@ export function couponCode(value: unknown, at = "the coupon code"): CouponCode {
       isListed: boolean(fromOffer, "listed", `${at}.offer`),
       brand: brand(field(fromOffer, "brand"), `${at}.offer.brand`),
     },
+    codeReport: codeReportState(field(source, "codeReport"), `${at}.codeReport`),
+  };
+}
+
+/** A coupon code's `codeReport`; `null` without one, or with one this SDK version cannot read. */
+function codeReportState(value: unknown, at: string): CodeReportState | null {
+  if (value === undefined || value === null) {
+    return null;
+  }
+  try {
+    const source = object(value, at);
+    return { isAllowed: boolean(source, "allowed", at), nextReportAt: optionalDate(source, "nextReportAt", at) };
+  } catch (error) {
+    if (!(error instanceof Unreadable)) {
+      throw error;
+    }
+    return null;
+  }
+}
+
+export function codeReport(value: unknown): CodeReport {
+  const at = "the code report";
+  const source = object(value, at);
+  return {
+    id: string(source, "id", at),
+    couponCodeId: string(source, "couponCodeId", at),
+    comment: optionalString(source, "comment", at),
+    createdAt: date(source, "createdAt", at),
+    nextReportAt: date(source, "nextReportAt", at),
   };
 }
 
@@ -311,6 +342,18 @@ export function unavailableReason(status: number, code: string | null): RevealUn
     default:
       return "other";
   }
+}
+
+/** The `nextReportAt` of the problem `already-reported`; `null` when it is missing or unreadable. */
+export function alreadyReportedUntil(body: string): Date | null {
+  let value: unknown;
+  try {
+    value = JSON.parse(body);
+  } catch {
+    return null;
+  }
+  const until = isObject(value) ? field(value, "nextReportAt") : undefined;
+  return typeof until === "string" ? parseDate(until) : null;
 }
 
 /** UTC with milliseconds, as the API writes dates. */
