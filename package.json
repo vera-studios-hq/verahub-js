@@ -1,7 +1,7 @@
 {
   "name": "@vera-studios/verahub",
   "version": "0.3.0",
-  "description": "The VeraHub SDK for apps that show VeraHub offers: web apps, Capacitor, and React Native.",
+  "description": "The VeraHub SDK for web apps that show VeraHub offers.",
   "homepage": "https://github.com/vera-studios-hq/verahub-js#readme",
   "bugs": "https://github.com/vera-studios-hq/verahub-js/issues",
   "license": "MIT",

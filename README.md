@@ -1,23 +1,27 @@
 # VeraHub SDK for JavaScript
 
-The TypeScript SDK for apps that show VeraHub offers: web apps, apps in a web view (Capacitor), and
-React Native. The Swift SDK for iOS is [`verahub-ios`](https://github.com/vera-studios-hq/verahub-ios),
-the Kotlin SDK for Android [`verahub-android`](https://github.com/vera-studios-hq/verahub-android).
+The TypeScript SDK for web apps that show VeraHub offers. Apps in a web view (Capacitor) and React
+Native are meant to use it too, but it is not yet checked in either: until it is, test the parts
+you use there before you release. The Swift SDK for iOS is
+[`verahub-ios`](https://github.com/vera-studios-hq/verahub-ios), the Kotlin SDK for Android
+[`verahub-android`](https://github.com/vera-studios-hq/verahub-android).
 
 > **Preview.** Versions `0.x` follow the publisher API while it is being built, and can change
 > between minor versions. Routes not built yet answer `501`.
 
-No dependencies, nothing written to disk, and types included. It runs wherever there is `fetch`:
-current browsers and web views, React Native, and Node. React hooks come as a second entry point,
-for React 18 or later.
+No dependencies, nothing written to disk, and types included. It is tested in Chromium and Node;
+it needs only `fetch`, `AbortController`, and timers. React hooks come as a second entry point,
+for React 18 or later (tested with React 19).
 
 ## Add the package
 
-The package is not on npm yet. Until it is, install the packed build you were given:
-
 ```sh
-npm install ./vera-studios-verahub-0.3.0.tgz
+npm install @vera-studios/verahub
 ```
+
+Each version is published from this repository's release workflow, with
+[provenance](https://docs.npmjs.com/generating-provenance-statements) that names the commit it was
+built from.
 
 It has three entry points:
 
@@ -185,15 +189,15 @@ size. `usePagedList(list)` renders a list in React: it loads the first page and 
 Report each offer of a list with `client.offerBecameVisible(offer)` and
 `client.offerBecameHidden(offer)`: visible when at least half of it is on screen, hidden when less
 is. On the web, `useOfferVisibility(client, offer)` returns a ref that does it with an
-`IntersectionObserver`; in React Native, call the two from your list's `onViewableItemsChanged`
-with `itemVisiblePercentThreshold: 50`. Offers are plain data: keep them, or copies, in your state
-or query cache; the client knows an offer's list load by its `feedId`. An offer visible for one
-second counts as one view, once per feed load; the SDK keeps the timer, sends the
-views in batches, and drops them when the user has not given analytics consent. When VeraHub or
+`IntersectionObserver`; in React Native (not checked yet), call the two from your list's
+`onViewableItemsChanged` with `itemVisiblePercentThreshold: 50`. Offers are plain data: keep them,
+or copies, in your state or query cache; the client knows an offer's list load by its `feedId`. An
+offer visible for one second counts as one view, once per feed load; the SDK keeps the timer, sends
+the views in batches, and drops them when the user has not given analytics consent. When VeraHub or
 the connection fails, it sends again after pauses growing from 5 seconds to 5 minutes; when VeraHub
-refuses the consent or the views for good, it stops sending until the consent changes. When the
-page becomes hidden (the user switches tabs, closes the page, or a web view's app goes to the
-background), it sends what is queued at once.
+refuses the consent or the views for good, it stops sending until the consent changes. When the page
+becomes hidden (the user switches tabs or closes the page), it sends what is queued at once; whether
+that send finishes when a web view's app goes to the background is not yet checked.
 
 ## Coupons and coupon codes
 
@@ -235,9 +239,9 @@ passed.
 
 Every coupon and coupon code carries a click-out. Open its `url` unaltered in the system browser
 or an in-app browser tab, never in a web view or an iframe: on the web a new tab
-(`window.open(url, "_blank", "noopener")`), in Capacitor the Browser plugin, in React Native
-`Linking.openURL` or an in-app browser. Do not store it: use the one that comes with the offer or
-code each time you load it.
+(`window.open(url, "_blank", "noopener")`); in Capacitor the Browser plugin, in React Native
+`Linking.openURL` or an in-app browser (neither checked yet). Do not store it: use the one that
+comes with the offer or code each time you load it.
 
 ### Report a code that did not work
 

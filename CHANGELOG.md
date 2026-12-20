@@ -8,6 +8,11 @@ have the same features.
 
 ## 0.3.0
 
+The first version on npm (`npm install @vera-studios/verahub`). It includes 0.2.0, which was given
+out only as a packed build; that version's section of
+[`CHANGELOG.md`](https://github.com/vera-studios-hq/verahub-js/blob/main/CHANGELOG.md#020) lists
+what it brought. The SDK is checked in web apps; Capacitor and React Native are not checked yet.
+
 Users can report a coupon code that did not work at the brand's shop. Code written for 0.2.0
 that reads the SDK's types builds and behaves as before; a `CouponCode` your code builds itself,
 such as a test double, needs `codeReport` (`null` will do).
@@ -27,8 +32,8 @@ such as a test double, needs `codeReport` (`null` will do).
 
 ## 0.2.0
 
-The first version of the VeraHub SDK for JavaScript, `@vera-studios/verahub`, for web apps, apps in
-a web view (Capacitor), and React Native, with types; the README shows how to add it.
+The first version of the VeraHub SDK for JavaScript, `@vera-studios/verahub`, for web apps, with
+types; the README shows how to add it.
 
 - `VeraHubClient` for one end user, with the benefit kinds your screens show (`["coupon"]`),
   stated without a default: offers by feed load and category, categories, the offer detail (also
