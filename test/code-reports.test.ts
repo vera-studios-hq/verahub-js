@@ -109,6 +109,16 @@ describe("code reports", () => {
     expect(await client.reportCouponCode(COUPON_CODE)).toEqual({ type: "notAllowed" });
   });
 
+  it("reject a comment that is not a string without a request", async () => {
+    const api = new FakeAPI();
+    const error = await veraHubError(() =>
+      // @ts-expect-error -- a JavaScript app can pass any value
+      makeClient(api).reportCouponCode(COUPON_CODE, 42),
+    );
+    expect(error.kind).toBe("unexpected");
+    expect(api.receivedOf("POST", REPORTS)).toEqual([]);
+  });
+
   it("reject another refusal status as an error", async () => {
     const api = new FakeAPI();
     api.on("POST", REPORTS, answers.problem("request-invalid"));

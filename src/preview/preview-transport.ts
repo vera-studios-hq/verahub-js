@@ -1,5 +1,6 @@
 import type { Clock } from "../internal/clock.ts";
 import { randomId } from "../internal/platform.ts";
+import { codePoints } from "../internal/session.ts";
 import type { HttpRequest, HttpResponse, Transport } from "../internal/transport.ts";
 import { parseDate } from "../internal/wire.ts";
 import type { RevealUnavailableReason } from "../models.ts";
@@ -66,10 +67,9 @@ function couponIdOf(couponCode: JsonObject): unknown {
 
 /** A comment as VeraHub takes it: at most 500 code points, with the line feed as its only control character. */
 function isValidComment(comment: string): boolean {
-  const characters = Array.from(comment);
   return (
-    characters.length <= 500 &&
-    characters.every((character) => {
+    codePoints(comment) <= 500 &&
+    Array.from(comment).every((character) => {
       const code = character.codePointAt(0) ?? 0;
       return character === "\n" || !(code <= 0x1f || (code >= 0x7f && code <= 0x9f));
     })

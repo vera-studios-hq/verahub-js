@@ -254,6 +254,10 @@ export class VeraHubClient {
    */
   async reportCouponCode(couponCode: CouponCode | string, comment?: string | null): Promise<CodeReportResult> {
     const id = checkedId(typeof couponCode === "string" ? couponCode : couponCode.id, "couponCodeNotFound");
+    if (comment !== undefined && comment !== null && typeof comment !== "string") {
+      // A JavaScript app can pass any value; VeraHub would refuse it as an invalid request.
+      throw new VeraHubError("unexpected", "The comment of a code report must be a string.");
+    }
     const body = comment === undefined || comment === null ? {} : { comment };
     const endpoint = { method: "POST", path: ["coupon-codes", id, "reports"], body: () => body } as const;
     let received;
