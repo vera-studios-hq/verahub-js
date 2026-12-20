@@ -238,7 +238,13 @@ describe("the catalogue", () => {
         "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148",
       ),
     ).toBe("ios/17.4.1");
-    expect(osFromUserAgent("Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15")).toBe("ios/18");
+    expect(osFromUserAgent("Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15")).toBe("ios/18.0");
+    expect(osFromUserAgent("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0_1 like Mac OS X) AppleWebKit/605.1.15")).toBe(
+      "ios/17.0.1",
+    );
+    expect(osFromUserAgent("Mozilla/5.0 (iPhone; CPU iPhone OS 18_2_0 like Mac OS X) AppleWebKit/605.1.15")).toBe(
+      "ios/18.2",
+    );
     expect(
       osFromUserAgent("Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile"),
     ).toBe("android");

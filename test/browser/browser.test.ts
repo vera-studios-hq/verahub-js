@@ -5,7 +5,9 @@
 import { describe, expect, inject, it } from "vitest";
 
 import { VeraHubClient } from "../../src/client.ts";
+import { type Clock, systemClock } from "../../src/internal/clock.ts";
 import { withDependencies } from "../../src/internal/dependencies.ts";
+import { fetchTransport, type Transport } from "../../src/internal/transport.ts";
 import type { Offer } from "../../src/models.ts";
 
 const target = inject("deployment");
@@ -16,7 +18,18 @@ describe.runIf(target !== null)("in a browser against a deployment", () => {
       return;
     }
     const lines: string[] = [];
-    const background = { send: (): void => undefined };
+    const sent: { method: string; url: string; keepalive: boolean }[] = [];
+    const send = fetchTransport();
+    const transport: Transport = (request) => {
+      sent.push({ method: request.method, url: request.url, keepalive: request.keepalive });
+      return send(request);
+    };
+    // The periodic send never comes, so only the send when the page is hidden can deliver the view.
+    const clock: Clock = {
+      now: () => systemClock.now(),
+      sleep: (ms, options = {}) =>
+        options.background === true ? new Promise<void>(() => undefined) : systemClock.sleep(ms, options),
+    };
     const client = new VeraHubClient(
       withDependencies(
         {
@@ -27,13 +40,7 @@ describe.runIf(target !== null)("in a browser against a deployment", () => {
           token: () => Promise.resolve(target.token),
           logLevel: "info",
         },
-        {
-          logSink: (level, line) => lines.push(`${level} ${line}`),
-          observeBackground: (onBackground) => {
-            background.send = onBackground;
-            return () => undefined;
-          },
-        },
+        { logSink: (level, line) => lines.push(`${level} ${line}`), transport, clock },
       ),
     );
     try {
@@ -56,10 +63,21 @@ describe.runIf(target !== null)("in a browser against a deployment", () => {
       await expect.poll(() => lines.some((line) => line.includes("PUT /v1/me/consent: 200"))).toBe(true);
       client.offerBecameVisible(offer);
       await new Promise((resolve) => setTimeout(resolve, 1200));
-      background.send();
+      const events = (): { method: string; keepalive: boolean }[] =>
+        sent
+          .filter((request) => request.url.endsWith("/v1/me/events"))
+          .map(({ method, keepalive }) => ({ method, keepalive }));
+      expect(events()).toEqual([]);
+      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+      try {
+        document.dispatchEvent(new Event("visibilitychange"));
+      } finally {
+        Reflect.deleteProperty(document, "visibilityState");
+      }
       await expect
         .poll(() => lines.some((line) => line.includes("POST /v1/me/events: 204")), { timeout: 10_000 })
         .toBe(true);
+      expect(events()).toEqual([{ method: "POST", keepalive: true }]);
       expect(lines.filter((line) => line.startsWith("error"))).toEqual([]);
     } finally {
       client.signOut();

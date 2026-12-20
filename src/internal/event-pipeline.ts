@@ -131,11 +131,6 @@ export class EventPipeline {
     this.loop.abort();
   }
 
-  /** Whether a send now would carry offer views. */
-  hasViewsToSend(): boolean {
-    return !this.ended && !this.stopped && this.consent.analytics && this.queue.length > 0;
-  }
-
   /**
    * Sends the consent if it has not been sent, then the queue in batches; does nothing while sends
    * are paused or stopped. A send under way is not started twice: the call waits for it, and it

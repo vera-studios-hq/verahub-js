@@ -243,6 +243,25 @@ describe("offer views", () => {
     expect(harness.sentViews).toEqual([{ offerId: "o-1", feedId: offer.feedId }]);
   });
 
+  it("counts a copy of a detail's offer opened with a listed feedId once, and not the detail's own offer", async () => {
+    const api = new FakeAPI();
+    api.on("GET", "/v1/me/offers/o-1", answers.ok("responses/getOffer.200"));
+    const harness = new ViewHarness(api);
+    const [listed] = await harness.feed();
+    const { offer } = await harness.client.offerDetail("o-1", listed.feedId);
+    harness.client.offerBecameVisible(offer);
+    await harness.pass(6);
+    expect(harness.sentViews).toEqual([]);
+    const copy = structuredClone(offer);
+    harness.client.offerBecameVisible(copy);
+    await harness.timersWaiting(2);
+    await harness.pass(6);
+    harness.client.offerBecameHidden(copy);
+    harness.client.offerBecameVisible(structuredClone(offer));
+    await harness.pass(6);
+    expect(harness.sentViews).toEqual([{ offerId: offer.id, feedId: listed.feedId }]);
+  });
+
   it("does not count a copy of an offer whose feed load this client did not list", async () => {
     const harness = new ViewHarness();
     const [offer] = await harness.feed();

@@ -71,7 +71,7 @@ export function osFromUserAgent(agent: string | null): string | null {
   }
   const ios = /\b(?:iPhone|iPad|iPod)\b.*? OS (\d+)_(\d+)(?:_(\d+))?/.exec(agent);
   if (ios !== null) {
-    return `ios/${[ios[1], ios[2], ios[3]].filter((part) => part !== undefined && part !== "0").join(".") || "0"}`;
+    return `ios/${[ios[1], ios[2], ios[3] === "0" ? undefined : ios[3]].filter((part) => part !== undefined).join(".")}`;
   }
   // Browsers freeze the Android, macOS, and Windows versions they report: the platform alone.
   const platforms: [RegExp, string][] = [

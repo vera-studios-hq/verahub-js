@@ -105,8 +105,10 @@ a change of behaviour it describes, lands in all three.
 - The public types are plain data (interfaces), so apps can keep them in React state or a query
   cache. The feed load an offer or coupon came from lives beside the object the client returned
   (`src/internal/feeds.ts`), not in it. A copy has none: its views count when its `feedId` is of a
-  feed load this client listed, its detail opens with its `feedId`, and a reveal of a copied
-  coupon names no feed load.
+  feed load this client listed itself, also a copy of a detail's offer opened with such a `feedId`
+  (the client knows when that load was listed, and a view counts once per feed load and offer
+  either way); its detail opens with its `feedId`, and a reveal of a copied coupon names no feed
+  load.
 - Swift's and Kotlin's overloads are one method each, told apart by the argument:
   `offerDetail(offer)` or `offerDetail(offerId, feedId?)`, `reveal(coupon)` or `reveal(couponId)`.
 - Enumerations are string unions (`"coupon"`, `"rateLimited"`); a reveal's result is a union
