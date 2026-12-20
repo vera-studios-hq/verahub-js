@@ -100,8 +100,9 @@ a change of behaviour it describes, lands in all three.
   After a transient failure or a refused token they pause for 5 seconds, doubling to 5 minutes
   (at least the `Retry-After`) until a send succeeds or the consent changes; after a permanent
   refusal (other 4xx) they stop, and drop the queue, until the consent changes.
-- Logs are off by default and never contain a token, a code, or the `userId`. A request is named
-  by its method and its API path, offer and coupon code ids included, never by its query.
+- Logs are off by default and never contain a token, a code, a report's comment, or the
+  `userId`. A request is named by its method and its API path, offer and coupon code ids
+  included, never by its query.
 
 ## How the TypeScript SDK follows the others
 
