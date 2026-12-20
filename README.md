@@ -281,8 +281,9 @@ characters are refused. VeraHub refuses a comment that breaks these rules, and t
 `unexpected`, so limit and clean the text field before you pass it: shorten it with
 `Array.from(comment).slice(0, 500).join("")`, not `comment.slice(0, 500)`, which can split a
 character in two. A comment that is not a string is never sent: the call rejects as `unexpected`.
-VeraHub stores the comment trimmed, and a blank one as none. `reportCouponCode(couponCodeId, comment)` reports by id; an id the
-user holds no code with rejects as `couponCodeNotFound`.
+VeraHub stores the comment trimmed, and a blank one as none.
+`reportCouponCode(couponCodeId, comment)` reports by id; an id the user holds no code with rejects
+as `couponCodeNotFound`.
 
 ## Errors
 

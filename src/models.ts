@@ -164,7 +164,8 @@ export interface CouponCode {
   readonly offer: CouponCodeOffer;
   /**
    * Whether the user can report now that the code did not work at the brand's shop
-   * (`client.reportCouponCode(…)`); `null` when VeraHub's answer did not say.
+   * (`client.reportCouponCode(…)`); `null` when VeraHub's answer did not say,
+   * or said it in a way this SDK version cannot read.
    */
   readonly codeReport: CodeReportState | null;
 }
