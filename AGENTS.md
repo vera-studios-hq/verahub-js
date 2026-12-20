@@ -142,7 +142,7 @@ Tools come from `mise.toml` (`mise install`, then `pnpm install`).
   sandbox with the `VERAHUB_SANDBOX_API_KEY` secret; without it, only a pull request passes (forks
   get no secrets). The catalogue tests make a new end user per run and delete it, so runs never
   share its reveal limit; each run takes unique codes of the seeded pool per deployment.
-- `pnpm pack`: the package as npm would publish it, for an app to install before a release.
+- `pnpm pack`: the package as npm would publish it, for an app to try a change before a release.
 - Untested: the tests run in Node and Chromium only, so WebKit (Safari, iOS web views), Firefox,
   Android's WebView, and React Native's `fetch` and Hermes are not exercised, nor React 18, the
   lowest version the peer range names. Whether `keepalive` sends finish when a Capacitor app goes
@@ -157,12 +157,37 @@ Tools come from `mise.toml` (`mise install`, then `pnpm install`).
   repository).
 - A new benefit kind lands in a minor version: it reaches only apps that state it, so apps
   compile and behave unchanged.
+- Tags are plain versions (`0.3.0`).
 - The version is `version` in `package.json` and `SDK_VERSION` in `src/version.ts`, which the SDK
   names to VeraHub (`js/<version>`); a test keeps them equal.
-- Publishing to npm needs the operator's approval, and has no workflow yet; until it has, apps
-  install a packed build (`pnpm pack`).
-- `CHANGELOG.md` has a section per version (`## 0.2.0`), written for publishers; it never refers to
-  VeraHub's repository (an issue, a pull request, a commit). Code in it is fenced.
+- A release: set both, add the section `## <version>` to `CHANGELOG.md`, merge, then run the Release
+  workflow on `main` with the version: first as a dry run, its default, then with the box unchecked;
+  the run list and the approvals name it "Dry run" or "Release". It checks the version, the notes,
+  that the tag is new, and that CI passed on the commit; packs the package (`pnpm pack`) in a job
+  without credentials; publishes that tarball to npm with provenance through trusted publishing,
+  refusing a version npm has from other bytes (`scripts/npm-publish`); then tags the version and
+  publishes the release. The order is fixed, what cannot be undone first: npm, then the tag, then
+  the release, which announces the version; when a step fails, the next ones do not start. Both
+  runs release `main` as it is when they start, so if `main` moved after the dry run (a Renovate
+  merge, say), run the dry run again before the release. A dry run packs the package, checks that
+  npm does not have the version, has npm accept the job as the package's trusted publisher (the
+  same exchange of the job's OIDC token that a publish starts with), checks the release app's key,
+  takes an existing tag as a warning, and publishes, drafts, and tags nothing; it cannot prove that
+  the tag rulesets let the app tag. A version on npm is never published again, also after it was
+  unpublished, so a broken one is followed by the next patch version.
+- npm's trusted publisher of the package (its settings on npmjs.com) names this repository, the
+  workflow `release.yml`, and the environment `npm`; no npm token exists for it, and the package
+  refuses tokens (Require two-factor authentication and disallow tokens). npm lets a trusted
+  publisher be set only for a package that exists, so a new package's first version is published
+  like this, by an owner of the npm organisation `vera-studios`, within 48 hours (npm drops a
+  trusted publisher no publish has used by then): publish a placeholder version `0.0.0` from their
+  machine, set the trusted publisher, run the dry run and the release, then unpublish `0.0.0`
+  (npm allows it within 72 hours of its publish). Provenance comes only from the workflow, so
+  every version apps install has it.
+- A release's notes are the section of `CHANGELOG.md` headed by its tag (`## 0.3.0`), with
+  wrapped lines joined (`scripts/release-notes <tag>`). They are written for publishers and never
+  refer to VeraHub's repository (an issue, a pull request, a commit); the release workflow refuses
+  notes that do. Code in them is fenced.
 
 ## What the repository enforces
 
@@ -170,8 +195,37 @@ Tools come from `mise.toml` (`mise install`, then `pnpm install`).
   needs every other job); no one pushes to it directly, force-pushes, or deletes it. No one may
   move or delete a tag. That a change was reviewed is a convention (agent reviews, `AGENTS.md`),
   not enforced: a pull request needs no approval.
+- Two environments hold what a release needs, each waiting for the operator's approval of every
+  job that uses it, with no administrator bypass, and accepting runs on `main` only, so a branch
+  with its own copy of a workflow cannot release:
+  - `npm`: no secret. npm's trusted publisher accepts the OIDC token of the Release workflow's
+    `publish` job, which alone runs in it.
+  - `release`: the release app's `RELEASE_APP_CLIENT_ID` variable and `RELEASE_APP_PRIVATE_KEY`
+    secret, a key of its own for this repository. The Release workflow's `release` job runs in
+    it.
+    The workflow releases only a commit whose CI run from its push to `main` passed, and waits for
+    approval twice: before it publishes to npm, and before it tags.
+- Tags: only the GitHub App `verahub-sdk-release` (installed on `verahub-ios`, `verahub-android`,
+  and this repository, with contents write) may create one; it gets its token just before it tags.
+  No one may move or delete a tag. Releases are immutable: a published release's tag and assets
+  never change, and a version once released is never released again, also after deleting it.
+- A run drafts the release, tags, then publishes the draft. A run that failed before the tag
+  leaves a draft to delete; one that failed after it leaves a tag that stays and a draft the
+  operator publishes (`gh release edit <tag> --draft=false --verify-tag`). A release whose publish
+  npm accepted but that failed later is finished with "Re-run failed jobs": `publish` finds
+  exactly that build's tarball on npm and succeeds without uploading, then `release` tags. Never
+  "Re-run all jobs" then: it packs again, and a new tarball need not match the published bytes,
+  which `publish` then refuses.
 - Renovate opens dependency updates and merges some itself once `required` passed, without a
   review: `renovate.json5` says which merge themselves, which wait for a person, and which it never
   moves.
-- Not enforced: administrators can change these settings; a change is shown to the operator before
-  it is made.
+- Not enforced:
+  - Agents work with the operator's GitHub account, which is the release reviewer and an
+    administrator, so nothing technical stops an agent from approving a release run: agents
+    never approve one.
+  - Administrators can change these settings; a change is shown to the operator before it is
+    made.
+- Every credential of an environment reaches every job in it. A job that runs build code (pnpm
+  and the dependencies it installs) never runs in an environment: the release packs in a job
+  without credentials, and `publish` only publishes what that job packed, with this repository's
+  script and npm. So neither the app key nor a publish to npm can come from a build dependency.

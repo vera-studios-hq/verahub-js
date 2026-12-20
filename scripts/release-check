@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# What every release checks before it publishes anything: that it runs on main, that its tag is
+# new, and that CI passed on the commit. For the Release workflows, with the variables GitHub
+# Actions sets (GITHUB_REF, GITHUB_SHA, GITHUB_REPOSITORY) and GH_TOKEN allowed to read Actions.
+#
+#   scripts/release-check <tag>
+#
+# With DRY_RUN=true, an existing tag is a warning: a dry run can run for a version already tagged.
+set -euo pipefail
+
+if [[ $# -ne 1 ]]; then
+  echo "usage: scripts/release-check <tag>" >&2
+  exit 2
+fi
+tag="$1"
+
+if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+  echo "::error::Releases are made from main, not $GITHUB_REF"
+  exit 1
+fi
+
+status=0
+git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null || status=$?
+case "$status" in
+2) ;;
+0)
+  if [[ "${DRY_RUN:-}" == true ]]; then
+    echo "::warning::The tag $tag already exists; a real run refuses it"
+  else
+    echo "::error::The tag $tag already exists"
+    exit 1
+  fi
+  ;;
+*)
+  echo "::error::Cannot check whether the tag $tag exists"
+  exit 1
+  ;;
+esac
+
+# CI's run from the push to main, which includes its `required` job, as `main` requires.
+# Scheduled and manual runs skip the build jobs, so they never count; a rerun updates this run's
+# conclusion.
+state="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=push&branch=main&head_sha=$GITHUB_SHA&per_page=1" \
+  --jq '.workflow_runs | first | if . == null then "none" else "\(.status) \(.conclusion // "-")" end')"
+if [[ "$state" != "completed success" ]]; then
+  echo "::error::CI has not passed on $GITHUB_SHA ($state)"
+  exit 1
+fi

@@ -1,23 +1,26 @@
 # VeraHub SDK for JavaScript
 
-The TypeScript SDK for apps that show VeraHub offers: web apps, apps in a web view (Capacitor), and
-React Native. The Swift SDK for iOS is [`verahub-ios`](https://github.com/vera-studios-hq/verahub-ios),
+The TypeScript SDK for web apps that show VeraHub offers. Apps in a web view (Capacitor) and React
+Native are meant to use it too, but it is not yet checked in either: until it is, test the parts
+you use there before you release. The Swift SDK for iOS is [`verahub-ios`](https://github.com/vera-studios-hq/verahub-ios),
 the Kotlin SDK for Android [`verahub-android`](https://github.com/vera-studios-hq/verahub-android).
 
 > **Preview.** Versions `0.x` follow the publisher API while it is being built, and can change
 > between minor versions. Routes not built yet answer `501`.
 
-No dependencies, nothing written to disk, and types included. It runs wherever there is `fetch`:
-current browsers and web views, React Native, and Node. React hooks come as a second entry point,
+No dependencies, nothing written to disk, and types included. It is tested in Chromium and Node;
+it needs only `fetch`, `AbortController`, and timers. React hooks come as a second entry point,
 for React 18 or later.
 
 ## Add the package
 
-The package is not on npm yet. Until it is, install the packed build you were given:
-
 ```sh
-npm install ./vera-studios-verahub-0.3.0.tgz
+npm install @vera-studios/verahub
 ```
+
+Each version is published from this repository's release workflow, with
+[provenance](https://docs.npmjs.com/generating-provenance-statements) that names the commit it was
+built from.
 
 It has three entry points:
 
@@ -192,8 +195,8 @@ second counts as one view, once per feed load; the SDK keeps the timer, sends th
 views in batches, and drops them when the user has not given analytics consent. When VeraHub or
 the connection fails, it sends again after pauses growing from 5 seconds to 5 minutes; when VeraHub
 refuses the consent or the views for good, it stops sending until the consent changes. When the
-page becomes hidden (the user switches tabs, closes the page, or a web view's app goes to the
-background), it sends what is queued at once.
+page becomes hidden (the user switches tabs or closes the page), it sends what is queued at once;
+whether that send finishes when a web view's app goes to the background is not yet checked.
 
 ## Coupons and coupon codes
 

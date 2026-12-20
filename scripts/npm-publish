@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+# Publishes the package tarball <tarball> as <version> to npm, with provenance, through npm's
+# trusted publishing: the job's GitHub OIDC token is exchanged for a short-lived publish token, so
+# no npm token is stored anywhere. For the Release workflow's `publish` job, which needs
+# `id-token: write`; npm's trusted publisher for the package names this repository, the workflow
+# file `release.yml`, and the environment `npm`.
+#
+#   scripts/npm-publish [--dry-run] <tarball> <version>
+#
+# A version npm has already is never published again: when npm holds exactly this tarball (the
+# same integrity), the version counts as published and the script succeeds without uploading;
+# when it holds other bytes, it fails. A dry run checks the tarball and the version and exchanges
+# the OIDC token, proving the trusted publisher, but uploads nothing; before the package's first
+# version exists on npm there is no trusted publisher to prove, which it reports as a warning.
+set -euo pipefail
+
+dry_run=false
+if [[ "${1:-}" == --dry-run ]]; then
+  dry_run=true
+  shift
+fi
+if [[ $# -ne 2 ]]; then
+  echo "usage: scripts/npm-publish [--dry-run] <tarball> <version>" >&2
+  exit 2
+fi
+tarball="$1"
+version="$2"
+root="$(cd "$(dirname "$0")/.." && pwd)"
+registry="https://registry.npmjs.org"
+
+name="$(jq -r .name "$root/package.json")"
+manifest="$(tar -xOzf "$tarball" package/package.json)"
+if [[ "$(jq -r .name <<<"$manifest")" != "$name" || "$(jq -r .version <<<"$manifest")" != "$version" ]]; then
+  echo "::error::The tarball is $(jq -r '"\(.name)@\(.version)"' <<<"$manifest"), not $name@$version"
+  exit 1
+fi
+integrity="sha512-$(openssl dgst -sha512 -binary "$tarball" | base64 -w0)"
+echo "$name@$version, $integrity"
+# The registry's path of a scoped name escapes its slash.
+path="${name/\//%2F}"
+
+# Prints the HTTP status of GET <url> and writes the body to <file>.
+get() { curl -sS --retry 3 -o "$2" -w '%{http_code}' "$1"; }
+
+body="$(mktemp)"
+trap 'rm -f "$body"' EXIT
+status="$(get "$registry/$path/$version" "$body")"
+case "$status" in
+200)
+  published="$(jq -r .dist.integrity "$body")"
+  if [[ "$published" == "$integrity" ]]; then
+    echo "npm has $name@$version from exactly this tarball; nothing to upload."
+    exit 0
+  fi
+  echo "::error::npm has $name@$version from other bytes ($published); a version is never published again"
+  exit 1
+  ;;
+404) ;;
+*)
+  echo "::error::Cannot read $name@$version from npm (HTTP $status)"
+  exit 1
+  ;;
+esac
+
+if [[ "$dry_run" == true ]]; then
+  tar -tzf "$tarball"
+  status="$(get "$registry/$path" "$body")"
+  if [[ "$status" == 404 ]]; then
+    echo "::warning::$name is not on npm yet, so it has no trusted publisher to check; AGENTS.md says how its first version is published"
+    exit 0
+  fi
+  [[ "$status" == 200 ]] || { echo "::error::Cannot read $name from npm (HTTP $status)"; exit 1; }
+  # What npm publish does first: get the job's OIDC token for npm and exchange it. The token npm
+  # returns is not used and never printed; the headers go through stdin, not the command line.
+  : "${ACTIONS_ID_TOKEN_REQUEST_URL:?the job needs id-token: write}"
+  id_token="$(printf 'Authorization: bearer %s\n' "$ACTIONS_ID_TOKEN_REQUEST_TOKEN" |
+    curl -fsS -H @- "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=npm:registry.npmjs.org" | jq -r .value)"
+  status="$(printf 'Authorization: Bearer %s\n' "$id_token" |
+    curl -sS -o "$body" -w '%{http_code}' -X POST -H @- "$registry/-/npm/v1/oidc/token/exchange/package/$path")"
+  if [[ "$status" != 2* ]] || [[ "$(jq -r 'has("token")' "$body")" != true ]]; then
+    echo "::error::npm refused this job as the trusted publisher of $name (HTTP $status: $(jq -r '.message // .error // empty' "$body" 2>/dev/null))"
+    exit 1
+  fi
+  echo "npm accepts this job as the trusted publisher of $name; a release would publish $name@$version."
+  exit 0
+fi
+
+# --provenance: the publish fails rather than going out without its provenance statement.
+npm publish "$tarball" --access public --provenance
+
+# Wait until npm serves the version with this tarball's integrity and its provenance, so the tag
+# and the release follow only a version that apps can install.
+for _ in $(seq 30); do
+  status="$(get "$registry/$path/$version" "$body")"
+  if [[ "$status" == 200 ]]; then
+    if [[ "$(jq -r .dist.integrity "$body")" != "$integrity" ]]; then
+      echo "::error::npm serves $name@$version with another integrity than this tarball's"
+      exit 1
+    fi
+    if [[ "$(jq -r '.dist.attestations.provenance.predicateType // empty' "$body")" == "" ]]; then
+      echo "::error::npm serves $name@$version without provenance"
+      exit 1
+    fi
+    echo "npm serves $name@$version with provenance."
+    exit 0
+  fi
+  sleep 10
+done
+echo "::error::npm accepted $name@$version but does not serve it yet; re-run the failed jobs once it does"
+exit 1

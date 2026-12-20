@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Prints the notes of the release tagged <tag>: the section of CHANGELOG.md headed by the tag
+# (`## 0.2.0`), then a link to the publisher spec at the tag. Fails when the section is missing or
+# empty, or refers to VeraHub's repository.
+#
+#   scripts/release-notes <tag>
+#
+# GITHUB_SERVER_URL and GITHUB_REPOSITORY name the repository the link points into; they default
+# to this public repository on GitHub.
+set -euo pipefail
+
+if [[ $# -ne 1 ]]; then
+  echo "usage: scripts/release-notes <tag>" >&2
+  exit 2
+fi
+tag="$1"
+root="$(cd "$(dirname "$0")/.." && pwd)"
+server="${GITHUB_SERVER_URL:-https://github.com}"
+repository="${GITHUB_REPOSITORY:-vera-studios-hq/verahub-js}"
+
+notes="$(awk -v heading="## $tag" '$0 == heading {on=1; next} /^## / {on=0} on' "$root/CHANGELOG.md")"
+if [[ -z "${notes//[[:space:]]/}" ]]; then
+  echo "CHANGELOG.md has no section \"## $tag\"" >&2
+  exit 1
+fi
+# A release's body keeps line breaks, so the changelog's wrapped lines are joined: each paragraph
+# and list item becomes one line. Fenced code blocks stay as they are.
+notes="$(awk '
+  function flush() { if (buf != "") print buf; buf = "" }
+  /^ *```/ { flush(); print; fence = !fence; next }
+  fence { print; next }
+  /^[[:space:]]*$/ { flush(); print; next }
+  /^ *([-*+]|[0-9]+\.) |^ *(#|>|\|)/ { flush(); buf = $0; next }
+  { sub(/^ +/, ""); buf = (buf == "" ? $0 : buf " " $0) }
+  END { flush() }' <<<"$notes")"
+# The spec as it stands at the release's tag, in this public repository. spec/source.json's commit
+# is VeraHub's, which publishers cannot open, so the notes do not name it.
+spec="$server/$repository/blob/refs/tags/$tag/spec/publisher.json"
+# shellcheck disable=SC2016 # the backticks are Markdown
+notes="$(printf '%s\n\nBuilt against the publisher API specification in [`spec/publisher.json`](%s).\n' "$notes" "$spec")"
+# Publishers cannot open VeraHub's repository: the notes never refer to it.
+if grep -qiE 'vera-studios-hq/verahub([^-]|$)' <<<"$notes"; then
+  echo "The notes for $tag refer to VeraHub's repository, which publishers cannot open" >&2
+  exit 1
+fi
+printf '%s\n' "$notes"
