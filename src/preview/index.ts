@@ -1,9 +1,14 @@
 import { VeraHubClient } from "../client.ts";
 import { dependenciesOf, withDependencies } from "../internal/dependencies.ts";
 import type { BenefitKind, Consent } from "../models.ts";
-import { PreviewTransport, type RevealBehaviour, type SentView } from "./preview-transport.ts";
+import {
+  type CodeReportBehaviour,
+  PreviewTransport,
+  type RevealBehaviour,
+  type SentView,
+} from "./preview-transport.ts";
 
-export type { RevealBehaviour, SentView } from "./preview-transport.ts";
+export type { CodeReportBehaviour, RevealBehaviour, SentView } from "./preview-transport.ts";
 
 /** What a preview is created with. */
 export interface VeraHubPreviewServerOptions {
@@ -30,6 +35,23 @@ export interface VeraHubPreviewServerOptions {
    *   and tries again, so with such a wait the call takes about twice it and then rejects.
    */
   readonly reveal?: RevealBehaviour;
+  /**
+   * What the user's coupon codes say about reporting them, and what a report answers:
+   *
+   * - `{ type: "succeed" }`, the default: as on a deployment, a code can be reported once, then
+   *   answers `alreadyReported` for 24 hours, with its `codeReport` showing when it can be reported
+   *   again.
+   * - `{ type: "refused" }`: the codes say they can be reported, but every report is refused for a
+   *   reason this SDK version does not know, `notAllowed`, as a later VeraHub version could refuse a
+   *   code after your screen loaded it.
+   * - `{ type: "notAllowed" }`: the user's codes cannot be reported, for a reason this SDK version
+   *   does not know: their `codeReport` is not allowed and has no `nextReportAt`, also for a code a
+   *   reveal gives. A report anyway answers `notAllowed`.
+   * - `{ type: "expired" }`: the codes the user holds when the preview starts have expired:
+   *   `isExpired` is `true`, and a report answers `expired`. A code a reveal gives is new, as on a
+   *   deployment, which never gives an expired one.
+   */
+  readonly report?: CodeReportBehaviour;
   /** Seconds each answer takes, to show your loading states; 0.3 by default. */
   readonly latency?: number;
 }
@@ -57,6 +79,7 @@ export class VeraHubPreviewServer {
     const latency = options.latency ?? 0.3;
     this.preview = new PreviewTransport(
       options.reveal ?? { type: "succeed" },
+      options.report ?? { type: "succeed" },
       Number.isFinite(latency) ? Math.max(0, latency) * 1000 : 0,
       clock,
     );

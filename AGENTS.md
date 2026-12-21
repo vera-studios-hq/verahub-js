@@ -160,7 +160,8 @@ Tools come from `mise.toml` (`mise install`, then `pnpm install`).
 - Tags are plain versions (`0.3.0`).
 - The version is `version` in `package.json` and `SDK_VERSION` in `src/version.ts`, which the SDK
   names to VeraHub (`js/<version>`); a test keeps them equal.
-- A release: set both, add the section `## <version>` to `CHANGELOG.md`, merge, then run the Release
+- A release: set both, add the section `## <version>` to `CHANGELOG.md` (or rename its
+  `## Unreleased` section to the version), merge, then run the Release
   workflow on `main` with the version: first as a dry run, its default, then with the box unchecked;
   the run list and the approvals name it "Dry run" or "Release". It checks the version, the notes,
   that the tag is new, and that CI passed on the commit; packs the package (`pnpm pack`) in a job

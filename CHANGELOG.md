@@ -6,6 +6,15 @@ tag. The VeraHub SDKs share major and minor versions: the iOS SDK
 ([`verahub-android`](https://github.com/vera-studios-hq/verahub-android)) at the same minor version
 have the same features.
 
+## Unreleased
+
+- The preview shows the states of a code report that the sample's codes did not reach: its
+  options take `report`, a `CodeReportBehaviour`. `{ type: "notAllowed" }` shows the user's codes
+  as ones that cannot be reported, `{ type: "expired" }` shows the codes the user holds at the start
+  expired, and
+  `{ type: "refused" }` refuses every report of a reportable code as `notAllowed`. Without the
+  option, the preview answers as before.
+
 ## 0.3.0
 
 The first version on npm (`npm install @vera-studios/verahub`). It includes 0.2.0, which was given

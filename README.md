@@ -81,8 +81,13 @@ with the code's `codeReport` showing it; a comment VeraHub would refuse rejects 
 To see your other states, pass options: `reveal: { type: "unavailable", reason: "soldOut" }`
 answers every reveal of a coupon the user holds no code of as unavailable,
 `reveal: { type: "rateLimited", retryAfter: 30 }` refuses every reveal as too many in a short time
-([Errors](#errors)), and `latency` sets the seconds each answer takes. `sentViews` lists the offer
-views the client has sent.
+([Errors](#errors)), and `latency` sets the seconds each answer takes. For reports,
+`report: { type: "notAllowed" }` shows the user's codes as ones that cannot be reported
+(`codeReport?.isAllowed` is `false`, with no `nextReportAt`) and a report anyway answers
+`notAllowed`; `report: { type: "expired" }` shows the codes the user holds at the start expired,
+and a report answers `expired`; and `report: { type: "refused" }` keeps the codes reportable but
+refuses every report as `notAllowed`. `sentViews` lists the offer views the
+client has sent.
 
 ## Create the client for a signed-in user
 
