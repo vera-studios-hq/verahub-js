@@ -15,6 +15,13 @@ export type RevealBehaviour =
   | { readonly type: "unavailable"; readonly reason: RevealUnavailableReason }
   | { readonly type: "rateLimited"; readonly retryAfter: number };
 
+/** What the user's coupon codes say about reporting them, and what a report answers, in the preview. */
+export type CodeReportBehaviour =
+  | { readonly type: "succeed" }
+  | { readonly type: "notAllowed" }
+  | { readonly type: "expired" }
+  | { readonly type: "refusedAtReport"; readonly refusal: "notAllowed" | "expired" };
+
 /** An offer view the client sent, as VeraHub would have received it. */
 export interface SentView {
   readonly offerId: string;
@@ -23,6 +30,23 @@ export interface SentView {
 }
 
 const DAY_MS = 24 * 3600 * 1000;
+
+/** A coupon code's `codeReport` when it cannot be reported, with no time to try again. */
+const notAllowed: JsonObject = { allowed: false };
+
+/** `couponCode` expired at `at`, as a deployment shows an expired code: it cannot be reported. */
+function expired(couponCode: JsonObject, at: number): JsonObject {
+  return { ...couponCode, expiresAt: new Date(at).toISOString(), expired: true, codeReport: { ...notAllowed } };
+}
+
+/** A refusal of a reveal or a report with a code no SDK version knows yet. */
+const unknownConflict: JsonObject = {
+  type: "/problems/preview-conflict",
+  code: "preview-conflict",
+  title: "Conflict",
+  status: 409,
+  detail: "The preview answers a refusal this SDK version does not know.",
+};
 
 function isObject(value: unknown): value is JsonObject {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -106,6 +130,7 @@ export class PreviewTransport {
 
   constructor(
     private readonly reveal: RevealBehaviour,
+    private readonly report: CodeReportBehaviour,
     private readonly latencyMs: number,
     private readonly clock: Clock,
   ) {
@@ -126,7 +151,7 @@ export class PreviewTransport {
       if (couponCode["expiresAt"] !== undefined) {
         couponCode["expiresAt"] = this.later;
       }
-      return couponCode;
+      return this.heldAtStart(couponCode, now);
     });
   }
 
@@ -270,6 +295,16 @@ export class PreviewTransport {
     if (couponCode["expired"] === true) {
       return problem("coupon-code-expired");
     }
+    const refusal = this.report.type === "refusedAtReport" ? this.report.refusal : undefined;
+    // A refusal this SDK version does not know, as a later API version could answer.
+    if (this.report.type === "notAllowed" || refusal === "notAllowed") {
+      return [409, { ...unknownConflict }];
+    }
+    // The code expired after the screen loaded it, so it now shows as expired.
+    if (refusal === "expired") {
+      Object.assign(couponCode, expired(couponCode, this.clock.now()));
+      return problem("coupon-code-expired");
+    }
     const now = this.clock.now();
     const blocked = isObject(couponCode["codeReport"]) ? couponCode["codeReport"]["nextReportAt"] : undefined;
     const until = typeof blocked === "string" ? parseDate(blocked) : null;
@@ -291,6 +326,25 @@ export class PreviewTransport {
         nextReportAt,
       },
     ];
+  }
+
+  /**
+   * A code the user holds when the preview starts, as the preview's report behaviour shows it: not
+   * allowed to report, or expired at `at`, as a deployment shows an expired code.
+   */
+  private heldAtStart(couponCode: JsonObject, at: number): JsonObject {
+    switch (this.report.type) {
+      case "succeed":
+      case "refusedAtReport":
+        return couponCode;
+      case "notAllowed":
+        return { ...couponCode, codeReport: { ...notAllowed } };
+      case "expired":
+        return expired(couponCode, at);
+      // For a behaviour from untyped JavaScript that this version does not know.
+      default:
+        return couponCode;
+    }
   }
 
   /** Turns each coupon code whose report window has passed reportable again, as a deployment shows it. */
@@ -332,16 +386,7 @@ export class PreviewTransport {
           return problem("not-available");
         case "other":
           // A refusal this SDK version does not know, as a later API version could answer.
-          return [
-            409,
-            {
-              type: "/problems/preview-conflict",
-              code: "preview-conflict",
-              title: "Conflict",
-              status: 409,
-              detail: "The preview answers a refusal this SDK version does not know.",
-            },
-          ];
+          return [409, { ...unknownConflict }];
       }
     }
     // A new code of the preview is the user's for good: no waiting period.
@@ -354,6 +399,7 @@ export class PreviewTransport {
       clickOut,
       coupon: source,
       offer: { id: offer["id"], listed: true, brand: offer["brand"] },
+      ...(this.report.type === "notAllowed" && { codeReport: { ...notAllowed } }),
     };
     this.couponCodes.unshift(couponCode);
     return [201, couponCode];

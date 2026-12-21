@@ -243,6 +243,108 @@ describe("the preview", () => {
     expect((await veraHubError(() => client.reportCouponCode("nope"))).kind).toBe("couponCodeNotFound");
   });
 
+  it("can refuse a report for a reason the SDK does not know", async () => {
+    const server = preview({ report: { type: "refusedAtReport", refusal: "notAllowed" } });
+    const { client } = server;
+    const [held] = await client.couponCodes().loadNext();
+    if (held === undefined) {
+      throw new Error("no sample coupon code");
+    }
+    expect(held.codeReport).toEqual({ isAllowed: true, nextReportAt: null });
+    const revealed = await client.reveal((await firstOffer(server)).coupons[1]!);
+    if (revealed.type !== "revealed") {
+      throw new Error("expected a new code");
+    }
+    expect(revealed.couponCode.codeReport).toEqual({ isAllowed: true, nextReportAt: null });
+
+    expect(await client.reportCouponCode(held, "Not valid.")).toEqual({ type: "notAllowed" });
+    expect(await client.reportCouponCode(revealed.couponCode)).toEqual({ type: "notAllowed" });
+
+    // Nothing was stored, so the code still says it can be reported.
+    expect((await client.couponCode(held.id)).codeReport).toEqual({ isAllowed: true, nextReportAt: null });
+    expect(await client.reportCouponCode(held)).toEqual({ type: "notAllowed" });
+    client.signOut();
+  });
+
+  it("can find a code expired since the screen loaded it", async () => {
+    const clock = new RunawayClock();
+    const server = preview({ report: { type: "refusedAtReport", refusal: "expired" } }, clock);
+    const { client } = server;
+    const [held] = await client.couponCodes().loadNext();
+    if (held === undefined) {
+      throw new Error("no sample coupon code");
+    }
+    expect(held.isExpired).toBe(false);
+    expect(held.codeReport).toEqual({ isAllowed: true, nextReportAt: null });
+    const offer = await firstOffer(server);
+    const revealed = await client.reveal(offer.coupons[1]!);
+    if (revealed.type !== "revealed") {
+      throw new Error("expected a new code");
+    }
+    expect(revealed.couponCode.isExpired).toBe(false);
+
+    expect(await client.reportCouponCode(held)).toEqual({ type: "expired" });
+
+    // The reported code now shows as expired; the other stays current until it is reported.
+    const after = await client.couponCode(held.id);
+    expect(after.isExpired).toBe(true);
+    expect(after.expiresAt!.getTime()).toBeLessThanOrEqual(clock.now());
+    expect(after.codeReport).toEqual({ isAllowed: false, nextReportAt: null });
+    expect((await client.couponCode(revealed.couponCode.id)).isExpired).toBe(false);
+    expect(await client.reportCouponCode(held)).toEqual({ type: "expired" });
+    expect(await client.reportCouponCode(revealed.couponCode)).toEqual({ type: "expired" });
+    // As on a deployment, the held code answers a reveal of its coupon, expired or not.
+    expect(await client.reveal(offer.coupons[0]!)).toEqual({ type: "revealed", couponCode: after, created: false });
+    client.signOut();
+  });
+
+  it("can show codes as not allowed to report", async () => {
+    const server = preview({ report: { type: "notAllowed" } });
+    const { client } = server;
+    const [held] = await client.couponCodes().loadNext();
+    if (held === undefined) {
+      throw new Error("no sample coupon code");
+    }
+    expect(held.codeReport).toEqual({ isAllowed: false, nextReportAt: null });
+    expect(held.isExpired).toBe(false);
+    const revealed = await client.reveal((await firstOffer(server)).coupons[1]!);
+    if (revealed.type !== "revealed") {
+      throw new Error("expected a new code");
+    }
+    expect(revealed.couponCode.codeReport).toEqual({ isAllowed: false, nextReportAt: null });
+
+    expect(await client.reportCouponCode(held)).toEqual({ type: "notAllowed" });
+    expect(await client.reportCouponCode(revealed.couponCode)).toEqual({ type: "notAllowed" });
+    client.signOut();
+  });
+
+  it("can show codes expired", async () => {
+    const clock = new RunawayClock();
+    const server = preview({ report: { type: "expired" } }, clock);
+    const { client } = server;
+    const [held] = await client.couponCodes().loadNext();
+    if (held === undefined) {
+      throw new Error("no sample coupon code");
+    }
+    expect(held.isExpired).toBe(true);
+    expect(held.expiresAt!.getTime()).toBeLessThanOrEqual(clock.now());
+    expect(held.codeReport).toEqual({ isAllowed: false, nextReportAt: null });
+    const offer = await firstOffer(server);
+    const revealed = await client.reveal(offer.coupons[1]!);
+    if (revealed.type !== "revealed") {
+      throw new Error("expected a new code");
+    }
+    // A deployment never gives an expired code, so a new one is current and can be reported.
+    expect(revealed.couponCode.isExpired).toBe(false);
+    expect(revealed.couponCode.codeReport).toEqual({ isAllowed: true, nextReportAt: null });
+
+    expect(await client.reportCouponCode(held)).toEqual({ type: "expired" });
+    expect((await client.reportCouponCode(revealed.couponCode)).type).toBe("reported");
+    // As on a deployment, a held code answers a reveal of its coupon, expired or not.
+    expect(await client.reveal(offer.coupons[0]!)).toEqual({ type: "revealed", couponCode: held, created: false });
+    client.signOut();
+  });
+
   it("lets a reported code be reported again after a day", async () => {
     const clock = new RunawayClock();
     const server = preview({ consent: { analytics: false, personalisation: false } }, clock);

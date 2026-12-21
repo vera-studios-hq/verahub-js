@@ -84,6 +84,16 @@ answers every reveal of a coupon the user holds no code of as unavailable,
 ([Errors](#errors)), and `latency` sets the seconds each answer takes. `sentViews` lists the offer
 views the client has sent.
 
+For reports, two options show a state your report button reads before any report:
+`report: { type: "notAllowed" }` shows the user's codes, also ones revealed later, as ones that
+cannot be reported (`codeReport?.isAllowed` is `false`, with no `nextReportAt`), and
+`report: { type: "expired" }` shows the codes the user holds at the start expired, while a code
+revealed afterwards is current; a report of one answers `notAllowed` or `expired`. A button you
+disable or hide for these never sends that report, so
+`report: { type: "refusedAtReport", refusal: "notAllowed" }` (or `refusal: "expired"`) keeps the
+codes reportable and answers a report with that result instead, as when VeraHub refuses a code after
+your screen loaded it; after `expired`, the reported code shows as expired.
+
 ## Create the client for a signed-in user
 
 Your app never holds a VeraHub API key. Your backend asks VeraHub for a user token with its key
