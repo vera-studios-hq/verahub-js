@@ -161,22 +161,21 @@ Tools come from `mise.toml` (`mise install`, then `pnpm install`).
 - The version is `version` in `package.json` and `SDK_VERSION` in `src/version.ts`, which the SDK
   names to VeraHub (`js/<version>`); a test keeps them equal.
 - A release: set both, add the section `## <version>` to `CHANGELOG.md` (or rename its
-  `## Unreleased` section to the version), merge, then run the Release
-  workflow on `main` with the version: first as a dry run, its default, then with the box unchecked;
-  the run list and the approvals name it "Dry run" or "Release". It checks the version, the notes,
-  that the tag is new, and that CI passed on the commit; packs the package (`pnpm pack`) in a job
-  without credentials; publishes that tarball to npm with provenance through trusted publishing,
-  refusing a version npm has from other bytes (`scripts/npm-publish`); then tags the version and
-  publishes the release. The order is fixed, what cannot be undone first: npm, then the tag, then
-  the release, which announces the version; when a step fails, the next ones do not start. Both
-  runs release `main` as it is when they start, so if `main` moved after the dry run (a Renovate
-  merge, say), run the dry run again before the release. A dry run packs the package, checks that
-  npm does not have the version, exchanges the job's OIDC token with npm as a publish starts (which
-  proves the trusted publisher's repository, workflow, and environment, not that it allows
-  `npm publish`), checks the release app's key,
-  takes an existing tag as a warning, and publishes, drafts, and tags nothing; it cannot prove that
-  the tag rulesets let the app tag. A version on npm is never published again, also after it was
-  unpublished, so a broken one is followed by the next patch version.
+  `## Unreleased` section to the version), merge, then run the Release workflow on `main` with the
+  version: first as a dry run, its default, then with the box unchecked; the run list and the
+  approvals name it "Dry run" or "Release". It checks the version, the notes, that the tag is new,
+  and that CI passed on the commit; packs the package (`pnpm pack`) in a job without credentials;
+  publishes that tarball to npm with provenance through trusted publishing, refusing a version npm
+  has from other bytes (`scripts/npm-publish`); then tags the version and publishes the release. The
+  order is fixed, what cannot be undone first: npm, then the tag, then the release, which announces
+  the version; when a step fails, the next ones do not start. Both runs release `main` as it is when
+  they start, so if `main` moved after the dry run (a Renovate merge, say), run the dry run again
+  before the release. A dry run packs the package, checks that npm does not have the version,
+  exchanges the job's OIDC token with npm as a publish starts (which proves the trusted publisher's
+  repository, workflow, and environment, not that it allows `npm publish`), checks the release app's
+  key, takes an existing tag as a warning, and publishes, drafts, and tags nothing; it cannot prove
+  that the tag rulesets let the app tag. A version on npm is never published again, also after it
+  was unpublished, so a broken one is followed by the next patch version.
 - npm's trusted publisher of the package (its settings on npmjs.com) names this repository, the
   workflow `release.yml`, and the environment `npm`, and allows `npm publish` (npm sets new ones to
   `npm stage publish` alone otherwise); no npm token exists for it, and the package refuses tokens

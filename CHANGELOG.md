@@ -8,12 +8,12 @@ have the same features.
 
 ## Unreleased
 
-- The preview shows the states of a code report that the sample's codes did not reach: its
+- The preview can show a code that cannot be reported, an expired code, and a refused report: its
   options take `report`, a `CodeReportBehaviour`. `{ type: "notAllowed" }` shows the user's codes
-  as ones that cannot be reported, `{ type: "expired" }` shows the codes the user holds at the start
-  expired, and
-  `{ type: "refused" }` refuses every report of a reportable code as `notAllowed`. Without the
-  option, the preview answers as before.
+  as ones that cannot be reported, `{ type: "expired" }` shows the codes the user holds at the
+  start expired, and `{ type: "refusedAtReport", refusal }` keeps the codes reportable and answers
+  a report with that result (`notAllowed` or `expired`). Without the option, the preview answers as
+  before.
 
 ## 0.3.0
 

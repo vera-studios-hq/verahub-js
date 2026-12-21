@@ -18,9 +18,9 @@ export type RevealBehaviour =
 /** What the user's coupon codes say about reporting them, and what a report answers, in the preview. */
 export type CodeReportBehaviour =
   | { readonly type: "succeed" }
-  | { readonly type: "refused" }
   | { readonly type: "notAllowed" }
-  | { readonly type: "expired" };
+  | { readonly type: "expired" }
+  | { readonly type: "refusedAtReport"; readonly refusal: "notAllowed" | "expired" };
 
 /** An offer view the client sent, as VeraHub would have received it. */
 export interface SentView {
@@ -33,6 +33,11 @@ const DAY_MS = 24 * 3600 * 1000;
 
 /** A coupon code's `codeReport` when it cannot be reported, with no time to try again. */
 const notAllowed: JsonObject = { allowed: false };
+
+/** `couponCode` expired at `at`, as a deployment shows an expired code: it cannot be reported. */
+function expired(couponCode: JsonObject, at: number): JsonObject {
+  return { ...couponCode, expiresAt: new Date(at).toISOString(), expired: true, codeReport: { ...notAllowed } };
+}
 
 /** A refusal of a reveal or a report with a code no SDK version knows yet. */
 const unknownConflict: JsonObject = {
@@ -290,9 +295,15 @@ export class PreviewTransport {
     if (couponCode["expired"] === true) {
       return problem("coupon-code-expired");
     }
+    const refusal = this.report.type === "refusedAtReport" ? this.report.refusal : undefined;
     // A refusal this SDK version does not know, as a later API version could answer.
-    if (this.report.type === "refused" || this.report.type === "notAllowed") {
+    if (this.report.type === "notAllowed" || refusal === "notAllowed") {
       return [409, { ...unknownConflict }];
+    }
+    // The code expired after the screen loaded it, so it now shows as expired.
+    if (refusal === "expired") {
+      Object.assign(couponCode, expired(couponCode, this.clock.now()));
+      return problem("coupon-code-expired");
     }
     const now = this.clock.now();
     const blocked = isObject(couponCode["codeReport"]) ? couponCode["codeReport"]["nextReportAt"] : undefined;
@@ -324,12 +335,13 @@ export class PreviewTransport {
   private heldAtStart(couponCode: JsonObject, at: number): JsonObject {
     switch (this.report.type) {
       case "succeed":
-      case "refused":
+      case "refusedAtReport":
         return couponCode;
       case "notAllowed":
         return { ...couponCode, codeReport: { ...notAllowed } };
       case "expired":
-        return { ...couponCode, expiresAt: new Date(at).toISOString(), expired: true, codeReport: { ...notAllowed } };
+        return expired(couponCode, at);
+      // For a behaviour from untyped JavaScript that this version does not know.
       default:
         return couponCode;
     }
