@@ -192,13 +192,15 @@ Tools come from `mise.toml` (`mise install`, then `pnpm install`).
   a new package's first version is published like this, by an owner of the npm organisation
   `vera-studios`, once its release is approved and can run within those 48 hours:
   1. Publish a placeholder: an empty package of that name at version `0.0.0`, with a README saying
-     so, from their machine (`npm publish --access public`). Until the release, `0.0.0` is the
-     package's `latest`, without provenance.
+     so, from their machine (`npm publish --access public`); npm refuses it from an account without
+     two-factor authentication. When the package is created, npm adds a placeholder of its own,
+     `0.0.0-stage`. Until the release, the placeholders are the package's only versions, without
+     provenance.
   2. Set the trusted publisher as above, and make the package refuse tokens.
   3. Run the dry run, then the release.
-  4. Only after the release published the version, unpublish `0.0.0`
-     (`npm unpublish @vera-studios/verahub@0.0.0`; npm allows it within 72 hours of its publish).
-     Unpublishing a package's only version removes the package.
+  4. Only after the release published the version, unpublish both placeholders
+     (`npm unpublish @vera-studios/verahub@0.0.0`, then `@0.0.0-stage`; npm allows it within 72
+     hours of their publish). Unpublishing a package's only versions removes the package.
 - A release's notes are the section of `CHANGELOG.md` headed by its tag (`## 0.3.0`), with
   wrapped lines joined (`scripts/release-notes <tag>`). They are written for publishers and never
   refer to VeraHub's repository (an issue, a pull request, a commit); the release workflow refuses
