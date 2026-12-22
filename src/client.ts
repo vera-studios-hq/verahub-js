@@ -246,12 +246,11 @@ export class VeraHubClient {
    * and hidden for expired codes, then thank the user. A code can be reported once in 24 hours: a
    * further report is `alreadyReported`, not an error.
    *
-   * @param comment What the user says about the code, as they typed it: at most 500 Unicode code
-   *   points (`[...comment].length`) as passed, with the line feed as its only control character;
-   *   tabs, carriage returns, and other control characters are refused. VeraHub refuses a comment
-   *   that breaks these rules, which rejects as `unexpected`; a comment that is not a string
-   *   rejects as `unexpected` without a request. VeraHub stores it trimmed, and an empty or blank
-   *   one as none.
+   * @param comment What the user says about the code, as they typed it. VeraHub takes up to 500
+   *   Unicode code points (`[...comment].length`), and the SDK sends the first 500: limit your text
+   *   field, so the user sees where it ends. Line breaks are sent as line feeds, and any other
+   *   control character, such as a tab, as a space. VeraHub stores the comment trimmed, and an empty
+   *   or blank one as none. One that is not a string rejects as `unexpected` without a request.
    */
   async reportCouponCode(couponCode: CouponCode | string, comment?: string | null): Promise<CodeReportResult> {
     const id = checkedId(idOf(couponCode), "couponCodeNotFound");
@@ -259,7 +258,7 @@ export class VeraHubClient {
       // A JavaScript app can pass any value: only a string, which the spec names, leaves the device.
       throw new VeraHubError("unexpected", "The comment of a code report must be a string; nothing was sent.");
     }
-    const body = comment === undefined || comment === null ? {} : { comment };
+    const body = comment === undefined || comment === null ? {} : { comment: acceptedComment(comment) };
     const endpoint = { method: "POST", path: ["coupon-codes", id, "reports"], body: () => body } as const;
     let received;
     try {
@@ -357,6 +356,16 @@ export class VeraHubClient {
  */
 function idOf(value: { readonly id: string } | string): unknown {
   return typeof value === "object" && value !== null ? value.id : value;
+}
+
+/**
+ * A report's comment as VeraHub takes it: line feeds as its only control characters, and at most
+ * 500 code points, so none is cut in two.
+ */
+function acceptedComment(comment: string): string {
+  // oxlint-disable-next-line eslint/no-control-regex -- the control characters VeraHub refuses
+  const text = comment.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/g, " ");
+  return Array.from(text).slice(0, 500).join("");
 }
 
 /** A `feedId` the app passed: left out when VeraHub would refuse it, so a stored value never fails the call. */

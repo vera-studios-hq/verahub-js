@@ -264,6 +264,30 @@ describe("the preview", () => {
     server.client.signOut();
   });
 
+  it("shows every image without a network, in the size it states", async () => {
+    const { client } = preview();
+    const offers = await client.offers().loadNext();
+    const codes = await client.couponCodes().loadNext();
+    const revealed = await client.reveal(offers[1]!.coupons[0]!);
+    const brands = [...offers, ...codes.map((code) => code.offer)].map((entry) => entry.brand);
+    if (revealed.type === "revealed") {
+      brands.push(revealed.couponCode.offer.brand);
+    }
+    const images = [
+      ...offers.flatMap(({ images: { wide, square, tall } }) => [wide, square, tall]),
+      ...brands.flatMap(({ logo, logoWide }) => (logoWide === null ? [logo] : [logo, logoWide])),
+    ];
+    expect(images.length).toBeGreaterThan(20);
+    for (const { url, width, height } of images) {
+      const response = await fetch(url);
+      expect(response.headers.get("content-type")).toBe("image/png");
+      const png = new DataView(await response.arrayBuffer());
+      // A PNG's header: its signature, then the width and height at bytes 16 and 20.
+      expect(png.getUint32(0)).toBe(0x89504e47);
+      expect([png.getUint32(16), png.getUint32(20)]).toEqual([width, height]);
+    }
+  });
+
   it("answers a code report once a day, as a deployment does", async () => {
     const server = preview();
     const { client } = server;
@@ -286,19 +310,12 @@ describe("the preview", () => {
     expect(after.codeReport).toEqual({ isAllowed: false, nextReportAt: report.nextReportAt });
     expect(await client.reportCouponCode(held)).toEqual({ type: "alreadyReported", nextReportAt: report.nextReportAt });
 
-    // A comment VeraHub refuses fails before the coupon code is looked up, as on a deployment:
-    // 501 code points as sent, though 500 after trimming; a tab; a carriage return.
-    for (const comment of [`${"😀".repeat(500)} `, "a\tb", "line\r\n", "a\u0000b", "a\u007fb", "a\u0085b"]) {
-      const error = await veraHubError(() => client.reportCouponCode("nope", comment));
-      expect(error.kind).toBe("unexpected");
-      expect(error.status).toBe(400);
-    }
     const offer = await firstOffer(server);
     const revealed = await client.reveal(offer.coupons[1]!);
     if (revealed.type !== "revealed") {
       throw new Error("expected a new code");
     }
-    expect((await client.reportCouponCode(revealed.couponCode, `${"😀".repeat(498)}\u00a0\n`)).type).toBe("reported");
+    expect((await client.reportCouponCode(revealed.couponCode)).type).toBe("reported");
     expect((await veraHubError(() => client.reportCouponCode("nope"))).kind).toBe("couponCodeNotFound");
   });
 

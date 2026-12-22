@@ -1,6 +1,5 @@
 import type { Clock } from "../internal/clock.ts";
 import { randomId } from "../internal/platform.ts";
-import { codePoints } from "../internal/session.ts";
 import type { HttpRequest, HttpResponse, Transport } from "../internal/transport.ts";
 import { parseDate } from "../internal/wire.ts";
 import type { RevealUnavailableReason } from "../models.ts";
@@ -87,17 +86,6 @@ function withPreviewCode(couponCode: JsonObject): JsonObject {
 
 function couponIdOf(couponCode: JsonObject): unknown {
   return isObject(couponCode["coupon"]) ? couponCode["coupon"]["id"] : undefined;
-}
-
-/** A comment as VeraHub takes it: at most 500 code points, with the line feed as its only control character. */
-function isValidComment(comment: string): boolean {
-  return (
-    codePoints(comment) <= 500 &&
-    Array.from(comment).every((character) => {
-      const code = character.codePointAt(0) ?? 0;
-      return character === "\n" || !(code <= 0x1f || (code >= 0x7f && code <= 0x9f));
-    })
-  );
 }
 
 /** The path below `/v1/me` and the query of a request's URL; the preview needs no `URL`. */
@@ -248,10 +236,9 @@ export class PreviewTransport {
           ? this.revealCoupon(body["couponId"])
           : problem("request-invalid");
       case "POST coupon-codes/*/reports": {
-        // As the API checks it, before the coupon code: a string of at most 500 code points as sent,
-        // whose only control character is the line feed.
+        // The client sends only a comment VeraHub takes.
         const comment = body?.["comment"];
-        if (comment !== undefined && (typeof comment !== "string" || !isValidComment(comment))) {
+        if (comment !== undefined && typeof comment !== "string") {
           return problem("request-invalid");
         }
         return this.reportCouponCode(id, comment);

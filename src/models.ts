@@ -14,7 +14,7 @@ export interface Consent {
  */
 export type BenefitKind = "coupon";
 
-/** An image on the web with its size in pixels. Its URL is absolute and immutable: load it unaltered. */
+/** An image with its size in pixels. Its URL is absolute (a data URL in the preview) and immutable: load it unaltered. */
 export interface RemoteImage {
   readonly url: string;
   readonly width: number;

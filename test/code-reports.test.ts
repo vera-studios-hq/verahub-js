@@ -120,6 +120,19 @@ describe("code reports", () => {
     expect(api.receivedOf("POST", REPORTS).map((request) => request.body)).toEqual(["{}"]);
   });
 
+  // The fake API refuses a body the spec does not take, so each of these is one VeraHub stores.
+  it.each([
+    ["line breaks", "a\r\nb\rc\nd", "a\nb\nc\nd"],
+    ["other control characters", "a\tb\u0000c\u007fd\u0085e", "a b c d e"],
+    ["more than 500 code points", `${"😀".repeat(499)}\r\nend`, `${"😀".repeat(499)}\n`],
+    ["what VeraHub takes", `${"😀".repeat(498)}\u00a0\n`, `${"😀".repeat(498)}\u00a0\n`],
+  ])("send a comment as VeraHub takes it: %s", async (_, typed, sent) => {
+    const api = new FakeAPI();
+    api.on("POST", REPORTS, { status: 201, body: fixture("responses/reportCouponCode.201") });
+    await makeClient(api).reportCouponCode(COUPON_CODE, typed);
+    expect(api.receivedOf("POST", REPORTS).map(bodyOf)).toEqual([{ comment: sent }]);
+  });
+
   it.each([42, { text: "x", email: "a@example.com" }, () => "x"])(
     "send no comment that is not a string: %s",
     async (comment) => {
