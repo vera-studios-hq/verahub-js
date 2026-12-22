@@ -95,6 +95,11 @@ export const fixtures: Readonly<Record<string, unknown>> = {
     "detail": "Too many requests; retry after the time in Retry-After.",
     "code": "rate-limited"
   },
+  "problems/request-header-fields-too-large": {
+    "type": "about:blank",
+    "title": "Request Header Fields Too Large",
+    "status": 431
+  },
   "problems/request-invalid": {
     "type": "/problems/request-invalid",
     "title": "Bad Request",
@@ -158,7 +163,7 @@ export const fixtures: Readonly<Record<string, unknown>> = {
     "comment": "The shop says the code is not valid."
   },
   "requests/revealCoupon": {
-    "couponId": "019a8f2e-5b10-7a42-8c1d-6e2f9b3a7c05",
+    "couponId": "019a8f2e-8e13-7c64-a1b7-4d9e2f6c0a58",
     "feedId": "AQEBmo8wHkR8CbKoXW8-nBonaSLSpIw-H6BbfSnkwGqR89K45Fc"
   },
   "requests/sendEvents": {
@@ -331,27 +336,27 @@ export const fixtures: Readonly<Record<string, unknown>> = {
       {
         "key": "fashion",
         "name": "Mode & Accessoires",
-        "offerCount": 12
+        "offerCount": 2
       },
       {
         "key": "health-beauty",
         "name": "Gesundheit & Beauty",
-        "offerCount": 7
+        "offerCount": 0
       },
       {
         "key": "home-garden",
         "name": "Wohnen & Garten",
-        "offerCount": 5
+        "offerCount": 1
       },
       {
         "key": "food-drinks",
         "name": "Essen & Trinken",
-        "offerCount": 9
+        "offerCount": 1
       },
       {
         "key": "tech",
         "name": "Technik",
-        "offerCount": 6
+        "offerCount": 0
       },
       {
         "key": "travel",
@@ -361,22 +366,22 @@ export const fixtures: Readonly<Record<string, unknown>> = {
       {
         "key": "entertainment",
         "name": "Unterhaltung & Events",
-        "offerCount": 3
+        "offerCount": 0
       },
       {
         "key": "sports-outdoors",
         "name": "Sport & Outdoor",
-        "offerCount": 8
+        "offerCount": 1
       },
       {
         "key": "kids",
         "name": "Baby, Kind & Spielzeug",
-        "offerCount": 4
+        "offerCount": 1
       },
       {
         "key": "pets",
         "name": "Tierbedarf",
-        "offerCount": 2
+        "offerCount": 0
       },
       {
         "key": "mobility",
@@ -386,7 +391,7 @@ export const fixtures: Readonly<Record<string, unknown>> = {
       {
         "key": "finance-contracts",
         "name": "Finanzen & Verträge",
-        "offerCount": 1
+        "offerCount": 0
       }
     ]
   },
@@ -428,6 +433,43 @@ export const fixtures: Readonly<Record<string, unknown>> = {
         },
         "codeReport": {
           "allowed": true
+        }
+      },
+      {
+        "id": "0199d2c4-1b46-7f97-94ea-702b5c9f3d8b",
+        "code": "GARTEN-6H2P-84ZN",
+        "revealedAt": "2026-10-11T16:45:00.000Z",
+        "expiresAt": "2026-11-15T22:59:59.000Z",
+        "expired": true,
+        "clickOut": {
+          "url": "https://go.verahub.de/c/BWsHzuJYGczcWUvHPfgnW9aMGZZwk2UH"
+        },
+        "coupon": {
+          "id": "019a8f2e-9f24-7d75-b2c8-5e0f3a7d1b69",
+          "title": "15 % auf Gartenmöbel",
+          "valueText": "15 %",
+          "conditions": "Gilt nicht für reduzierte Artikel.",
+          "endsAt": "2027-02-28T22:59:59.000Z"
+        },
+        "offer": {
+          "id": "019a8f2e-5c24-713a-86d8-3f1e0a7b4c92",
+          "listed": true,
+          "brand": {
+            "name": "Grünhof",
+            "logo": {
+              "url": "https://media.verahub.io/images/qslq4phL1J1Kebz6xF6ECw.webp",
+              "width": 512,
+              "height": 512
+            },
+            "logoWide": {
+              "url": "https://media.verahub.io/images/JYU8V1Vvy1eEBZ7yIY9FQg.webp",
+              "width": 768,
+              "height": 256
+            }
+          }
+        },
+        "codeReport": {
+          "allowed": false
         }
       }
     ]
@@ -501,6 +543,166 @@ export const fixtures: Readonly<Record<string, unknown>> = {
             }
           }
         ]
+      },
+      {
+        "id": "019a8f2e-4b13-7029-b5c7-2e0d9f6a3b81",
+        "brand": {
+          "name": "Kaffeestube Nord",
+          "logo": {
+            "url": "https://media.verahub.io/images/VbRuRXHez9GEwPnPtoCjYg.webp",
+            "width": 512,
+            "height": 512
+          }
+        },
+        "valueText": "5 €",
+        "title": "5 € auf Kaffee und Espresso",
+        "description": "Die Kaffeestube Nord röstet ihre Bohnen in kleinen Mengen und verschickt sie noch am selben Tag.",
+        "images": {
+          "wide": {
+            "url": "https://media.verahub.io/images/Uyzj_nf2aVWthsEZbs8i4g.webp",
+            "width": 1600,
+            "height": 900
+          },
+          "square": {
+            "url": "https://media.verahub.io/images/ktn-EOOzijIkWwFI2twc7Q.webp",
+            "width": 1080,
+            "height": 1080
+          },
+          "tall": {
+            "url": "https://media.verahub.io/images/socnDnQosZpAJZhTSxAKGQ.webp",
+            "width": 1080,
+            "height": 1440
+          }
+        },
+        "categories": [
+          {
+            "key": "food-drinks",
+            "name": "Essen & Trinken"
+          }
+        ],
+        "coupons": [
+          {
+            "id": "019a8f2e-8e13-7c64-a1b7-4d9e2f6c0a58",
+            "title": "5 € auf Kaffee und Espresso",
+            "valueText": "5 €",
+            "conditions": "Ab 30 € Bestellwert.",
+            "clickOut": {
+              "url": "https://go.verahub.de/c/jiyeDdNN19v15ouhIR34YKrWNnvVr0_8"
+            }
+          }
+        ]
+      },
+      {
+        "id": "019a8f2e-5c24-713a-86d8-3f1e0a7b4c92",
+        "brand": {
+          "name": "Grünhof",
+          "logo": {
+            "url": "https://media.verahub.io/images/qslq4phL1J1Kebz6xF6ECw.webp",
+            "width": 512,
+            "height": 512
+          },
+          "logoWide": {
+            "url": "https://media.verahub.io/images/JYU8V1Vvy1eEBZ7yIY9FQg.webp",
+            "width": 768,
+            "height": 256
+          }
+        },
+        "valueText": "15 %",
+        "title": "15 % auf Gartenmöbel",
+        "subline": "Für Balkon, Terrasse und Garten",
+        "description": "Grünhof fertigt Tische, Bänke und Liegen aus heimischem Holz. Die Möbel sind wetterfest geölt und kommen fertig montiert zu dir nach Hause.",
+        "images": {
+          "wide": {
+            "url": "https://media.verahub.io/images/6ly7bG5bZGGGrHSCDbHNiw.webp",
+            "width": 1600,
+            "height": 900
+          },
+          "square": {
+            "url": "https://media.verahub.io/images/uNX_phhV25cFaldlolNtKg.webp",
+            "width": 1080,
+            "height": 1080
+          },
+          "tall": {
+            "url": "https://media.verahub.io/images/Lco16BfMnrJVURBy3sNxZA.webp",
+            "width": 1080,
+            "height": 1440
+          }
+        },
+        "categories": [
+          {
+            "key": "home-garden",
+            "name": "Wohnen & Garten"
+          }
+        ],
+        "coupons": [
+          {
+            "id": "019a8f2e-9f24-7d75-b2c8-5e0f3a7d1b69",
+            "title": "15 % auf Gartenmöbel",
+            "valueText": "15 %",
+            "conditions": "Gilt nicht für reduzierte Artikel.",
+            "endsAt": "2027-02-28T22:59:59.000Z",
+            "clickOut": {
+              "url": "https://go.verahub.de/c/BWsHzuJYGczcWUvHPfgnW9aMGZZwk2UH"
+            }
+          }
+        ]
+      },
+      {
+        "id": "019a8f2e-6d35-724b-97e9-402f1b8c5da3",
+        "brand": {
+          "name": "Fadenlauf",
+          "logo": {
+            "url": "https://media.verahub.io/images/5OvsOMLvG4rhXLZA77jVYA.webp",
+            "width": 512,
+            "height": 512
+          },
+          "logoWide": {
+            "url": "https://media.verahub.io/images/0or4PusPlRTf8TIw5oClpQ.webp",
+            "width": 768,
+            "height": 256
+          }
+        },
+        "valueText": "20 %",
+        "title": "20 % auf die neue Kollektion",
+        "subline": "Mode für Groß und Klein",
+        "description": "Fadenlauf näht Kleidung aus Bio-Baumwolle, von der Strickjacke bis zum Strampler.",
+        "images": {
+          "wide": {
+            "url": "https://media.verahub.io/images/TF6BHp8oYm0Z1N9ylHhBjg.webp",
+            "width": 1600,
+            "height": 900
+          },
+          "square": {
+            "url": "https://media.verahub.io/images/S78UiGQhyPywMzef7ohTXg.webp",
+            "width": 1080,
+            "height": 1080
+          },
+          "tall": {
+            "url": "https://media.verahub.io/images/OR-z02QlPcRdk75Eeo9Zlg.webp",
+            "width": 1080,
+            "height": 1440
+          }
+        },
+        "categories": [
+          {
+            "key": "fashion",
+            "name": "Mode & Accessoires"
+          },
+          {
+            "key": "kids",
+            "name": "Baby, Kind & Spielzeug"
+          }
+        ],
+        "coupons": [
+          {
+            "id": "019a8f2e-b146-7f97-a5eb-813c6d0a4e9c",
+            "title": "20 % auf die neue Kollektion",
+            "valueText": "20 %",
+            "clickOut": {
+              "url": "https://go.verahub.de/c/JjP205040czYuNPIH4YpBa0pegW6gJC1"
+            }
+          }
+        ]
       }
     ],
     "feedId": "AQEBmo8wHkR8CbKoXW8-nBonaSLSpIw-H6BbfSnkwGqR89K45Fc",
@@ -519,36 +721,30 @@ export const fixtures: Readonly<Record<string, unknown>> = {
     "nextReportAt": "2026-12-08T18:05:00.000Z"
   },
   "responses/revealCoupon.200": {
-    "id": "019a8f2e-7c41-7d30-9b5e-3f0c2a6d8e14",
-    "code": "ALPEN-7K4Q-92XD",
+    "id": "019a8f2e-a035-7e86-83d9-6f1a4b8e2c7a",
+    "code": "KAFFEE-3M8T-51RW",
     "revealedAt": "2026-11-23T09:30:00.000Z",
     "expiresAt": "2027-03-31T21:59:59.000Z",
     "expired": false,
     "clickOut": {
-      "url": "https://go.verahub.de/c/Z_5x3itlMvapTalKrIRGLVRHZb_y2YHV"
+      "url": "https://go.verahub.de/c/jiyeDdNN19v15ouhIR34YKrWNnvVr0_8"
     },
     "coupon": {
-      "id": "019a8f2e-5b10-7a42-8c1d-6e2f9b3a7c05",
-      "title": "25 % auf Wanderschuhe",
-      "valueText": "25 %",
-      "conditions": "Ab 80 € Bestellwert. Nicht mit anderen Aktionen kombinierbar.",
-      "endsAt": "2027-03-31T21:59:59.000Z",
+      "id": "019a8f2e-8e13-7c64-a1b7-4d9e2f6c0a58",
+      "title": "5 € auf Kaffee und Espresso",
+      "valueText": "5 €",
+      "conditions": "Ab 30 € Bestellwert.",
       "nextRevealAt": "2026-12-23T09:30:00.000Z"
     },
     "offer": {
-      "id": "019a8f2e-3a02-7f18-a4b6-1d9c8e5f2a70",
+      "id": "019a8f2e-4b13-7029-b5c7-2e0d9f6a3b81",
       "listed": true,
       "brand": {
-        "name": "Alpenwerk",
+        "name": "Kaffeestube Nord",
         "logo": {
-          "url": "https://media.verahub.io/images/SGkF4cIZ14_S38VuidZ6QA.webp",
+          "url": "https://media.verahub.io/images/VbRuRXHez9GEwPnPtoCjYg.webp",
           "width": 512,
           "height": 512
-        },
-        "logoWide": {
-          "url": "https://media.verahub.io/images/t-fMjVfgvAZUWvzBqzGhXw.webp",
-          "width": 768,
-          "height": 256
         }
       }
     },
@@ -557,36 +753,30 @@ export const fixtures: Readonly<Record<string, unknown>> = {
     }
   },
   "responses/revealCoupon.201": {
-    "id": "019a8f2e-7c41-7d30-9b5e-3f0c2a6d8e14",
-    "code": "ALPEN-7K4Q-92XD",
+    "id": "019a8f2e-a035-7e86-83d9-6f1a4b8e2c7a",
+    "code": "KAFFEE-3M8T-51RW",
     "revealedAt": "2026-11-23T09:30:00.000Z",
     "expiresAt": "2027-03-31T21:59:59.000Z",
     "expired": false,
     "clickOut": {
-      "url": "https://go.verahub.de/c/Z_5x3itlMvapTalKrIRGLVRHZb_y2YHV"
+      "url": "https://go.verahub.de/c/jiyeDdNN19v15ouhIR34YKrWNnvVr0_8"
     },
     "coupon": {
-      "id": "019a8f2e-5b10-7a42-8c1d-6e2f9b3a7c05",
-      "title": "25 % auf Wanderschuhe",
-      "valueText": "25 %",
-      "conditions": "Ab 80 € Bestellwert. Nicht mit anderen Aktionen kombinierbar.",
-      "endsAt": "2027-03-31T21:59:59.000Z",
+      "id": "019a8f2e-8e13-7c64-a1b7-4d9e2f6c0a58",
+      "title": "5 € auf Kaffee und Espresso",
+      "valueText": "5 €",
+      "conditions": "Ab 30 € Bestellwert.",
       "nextRevealAt": "2026-12-23T09:30:00.000Z"
     },
     "offer": {
-      "id": "019a8f2e-3a02-7f18-a4b6-1d9c8e5f2a70",
+      "id": "019a8f2e-4b13-7029-b5c7-2e0d9f6a3b81",
       "listed": true,
       "brand": {
-        "name": "Alpenwerk",
+        "name": "Kaffeestube Nord",
         "logo": {
-          "url": "https://media.verahub.io/images/SGkF4cIZ14_S38VuidZ6QA.webp",
+          "url": "https://media.verahub.io/images/VbRuRXHez9GEwPnPtoCjYg.webp",
           "width": 512,
           "height": 512
-        },
-        "logoWide": {
-          "url": "https://media.verahub.io/images/t-fMjVfgvAZUWvzBqzGhXw.webp",
-          "width": 768,
-          "height": 256
         }
       }
     },

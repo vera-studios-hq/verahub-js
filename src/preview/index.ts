@@ -47,9 +47,9 @@ export interface VeraHubPreviewServerOptions {
    * - `{ type: "expired" }`: the codes the user holds when the preview starts have expired:
    *   `isExpired` is `true`, and a report answers `expired`. A code a reveal gives is new, as on a
    *   deployment, which never gives an expired one.
-   * - `{ type: "refusedAtReport", refusal }`: the codes say they can be reported, but a report is
-   *   refused with this result (`notAllowed` or `expired`), as when a code expires, or VeraHub stops
-   *   allowing its report, after your screen loaded it. An app that disables or hides its report
+   * - `{ type: "refusedAtReport", refusal }`: the codes that have not expired say they can be reported,
+   *   but a report is refused with this result (`notAllowed` or `expired`), as when a code expires, or
+   *   VeraHub stops allowing its report, after your screen loaded it. An app that disables or hides its report
    *   button for `notAllowed` and `expired` never sends a report there; this option shows how it
    *   handles the result. `expired` expires only the code reported: it then shows as expired, the
    *   others stay current until they are reported. `notAllowed` stores nothing and leaves the code

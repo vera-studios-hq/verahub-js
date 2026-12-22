@@ -148,7 +148,7 @@ describe("the session", () => {
     const token = new TokenCallback("old", "new");
     const client = makeClient(api, { userId: "user-a", token });
 
-    expect(await client.couponCodes().loadNext()).toHaveLength(1);
+    expect(await client.couponCodes().loadNext()).toHaveLength(2);
     expect(token.calls).toBe(2);
     expect(api.receivedOf("GET", "/v1/me/coupon-codes").map(tokenOf)).toEqual(["old", "new"]);
   });
@@ -362,7 +362,7 @@ describe("a reveal", () => {
       throw new Error(`expected revealed, got ${result.type}`);
     }
     expect(result.created).toBe(created);
-    expect(result.couponCode.code).toBe("ALPEN-7K4Q-92XD");
+    expect(result.couponCode.code).toBe("KAFFEE-3M8T-51RW");
     expect(result.couponCode.expiresAt).toEqual(date("2027-03-31T21:59:59.000Z"));
     expect(new URL(result.couponCode.clickOut.url).host).toBe("go.verahub.de");
     expect(result.couponCode.coupon.nextRevealAt).toEqual(date("2026-12-23T09:30:00.000Z"));
@@ -373,7 +373,7 @@ describe("a reveal", () => {
     api.on("GET", "/v1/me/offers", lastPage("responses/listOffers.200"));
     api.on("POST", "/v1/me/coupon-codes", { status: 201, body: fixture("responses/revealCoupon.201") });
     const client = makeClient(api);
-    const coupon = (await client.offers().loadNext())[0]?.coupons[0];
+    const coupon = (await client.offers().loadNext())[1]?.coupons[0];
     if (coupon === undefined) {
       throw new Error("no coupon");
     }
@@ -391,7 +391,7 @@ describe("a reveal", () => {
     api.on("GET", "/v1/me/offers", lastPage("responses/listOffers.200"));
     api.on("POST", "/v1/me/coupon-codes", { status: 201, body: fixture("responses/revealCoupon.201") });
     const client = makeClient(api);
-    const coupon = (await client.offers().loadNext())[0]?.coupons[0];
+    const coupon = (await client.offers().loadNext())[1]?.coupons[0];
     if (coupon === undefined) {
       throw new Error("no coupon");
     }

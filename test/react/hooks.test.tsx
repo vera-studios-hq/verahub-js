@@ -181,7 +181,7 @@ describe("usePagedList", () => {
     await waitFor(() => expect(result.current.error).toMatchObject({ kind: "unexpected" }));
     fail = false;
     act(() => result.current.loadNext());
-    await waitFor(() => expect(result.current.items).toHaveLength(1));
+    await waitFor(() => expect(result.current.items).toHaveLength(2));
     expect(result.current.error).toBeUndefined();
   });
 

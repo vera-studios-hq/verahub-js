@@ -3,27 +3,27 @@
     {
       "key": "fashion",
       "name": "Mode & Accessoires",
-      "offerCount": 12
+      "offerCount": 2
     },
     {
       "key": "health-beauty",
       "name": "Gesundheit & Beauty",
-      "offerCount": 7
+      "offerCount": 0
     },
     {
       "key": "home-garden",
       "name": "Wohnen & Garten",
-      "offerCount": 5
+      "offerCount": 1
     },
     {
       "key": "food-drinks",
       "name": "Essen & Trinken",
-      "offerCount": 9
+      "offerCount": 1
     },
     {
       "key": "tech",
       "name": "Technik",
-      "offerCount": 6
+      "offerCount": 0
     },
     {
       "key": "travel",
@@ -33,22 +33,22 @@
     {
       "key": "entertainment",
       "name": "Unterhaltung & Events",
-      "offerCount": 3
+      "offerCount": 0
     },
     {
       "key": "sports-outdoors",
       "name": "Sport & Outdoor",
-      "offerCount": 8
+      "offerCount": 1
     },
     {
       "key": "kids",
       "name": "Baby, Kind & Spielzeug",
-      "offerCount": 4
+      "offerCount": 1
     },
     {
       "key": "pets",
       "name": "Tierbedarf",
-      "offerCount": 2
+      "offerCount": 0
     },
     {
       "key": "mobility",
@@ -58,7 +58,7 @@
     {
       "key": "finance-contracts",
       "name": "Finanzen & Verträge",
-      "offerCount": 1
+      "offerCount": 0
     }
   ]
 }

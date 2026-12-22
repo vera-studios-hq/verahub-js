@@ -276,7 +276,11 @@ export class Session {
   }
 
   private url(endpoint: Endpoint): string {
-    const query = (endpoint.query ?? []).map(([key, value]) => `${key}=${encodeURIComponent(value)}`).join("&");
+    // Half of a surrogate pair cannot be encoded; as in `URLSearchParams`, U+FFFD takes its place, so
+    // a value the app passed, such as a category, is VeraHub's to refuse.
+    const query = (endpoint.query ?? [])
+      .map(([key, value]) => `${key}=${encodeURIComponent(value.replace(/[\ud800-\udfff]/gu, "\ufffd"))}`)
+      .join("&");
     return `${this.baseUrl}/v1/me${encodedSegments(endpoint)}${query === "" ? "" : `?${query}`}`;
   }
 
