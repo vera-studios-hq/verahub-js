@@ -371,7 +371,7 @@ export class PreviewTransport {
       return problem("rate-limited");
     }
     // As the API answers: the code the user holds of the coupon, whatever has happened to the coupon
-    // since; in the preview it always blocks a new one, the sample's waiting period being ahead.
+    // since; in the preview it always blocks a new one, a waiting period, where it has one, being ahead.
     const held = this.couponCodes.find((couponCode) => couponIdOf(couponCode) === couponId);
     if (held !== undefined) {
       return [200, held];
