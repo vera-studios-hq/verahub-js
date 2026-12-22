@@ -43,7 +43,7 @@ export interface VeraHubPreviewServerOptions {
    *   again.
    * - `{ type: "notAllowed" }`: the user's codes cannot be reported, for a reason this SDK version
    *   does not know: their `codeReport` is not allowed and has no `nextReportAt`, also for a code a
-   *   reveal gives. A report anyway answers `notAllowed`.
+   *   reveal gives. A report of a code that has not expired answers `notAllowed`.
    * - `{ type: "expired" }`: the codes the user holds when the preview starts have expired:
    *   `isExpired` is `true`, and a report answers `expired`. A code a reveal gives is new, as on a
    *   deployment, which never gives an expired one.

@@ -339,7 +339,7 @@ export class PreviewTransport {
       case "notAllowed":
         return { ...couponCode, codeReport: { ...notAllowed } };
       case "expired":
-        return expired(couponCode, at);
+        return couponCode["expired"] === true ? couponCode : expired(couponCode, at);
       // For a behaviour from untyped JavaScript that this version does not know.
       default:
         return couponCode;

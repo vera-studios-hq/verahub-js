@@ -381,10 +381,11 @@ describe("the preview", () => {
     const clock = new RunawayClock();
     const server = preview({ report: { type: "expired" } }, clock);
     const { client } = server;
-    const [held] = await client.couponCodes().loadNext();
+    const [held, past] = await client.couponCodes().loadNext();
     if (held === undefined) {
       throw new Error("no sample coupon code");
     }
+    expect(past?.expiresAt).toEqual(new Date("2026-11-15T22:59:59.000Z"));
     expect(held.isExpired).toBe(true);
     expect(held.expiresAt!.getTime()).toBeLessThanOrEqual(clock.now());
     expect(held.codeReport).toEqual({ isAllowed: false, nextReportAt: null });
