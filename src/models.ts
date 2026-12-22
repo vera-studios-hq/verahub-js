@@ -84,7 +84,8 @@ export interface Offer {
   readonly categories: readonly OfferCategory[];
   /**
    * The coupons the user can get from the offer, in VeraHub's order; empty unless the client
-   * states `coupon`.
+   * states `coupon`. An offer's detail also keeps a coupon the user holds an unexpired code of
+   * that is sold out or not available to your app right now.
    */
   readonly coupons: readonly Coupon[];
   /**
@@ -117,10 +118,18 @@ export interface Coupon {
   /** When it can no longer be revealed; `null` while no end is set. */
   readonly endsAt: Date | null;
   /**
-   * While the user waits for a new code, when they can reveal it for one; `null` when a reveal
-   * answers at once. Their latest code is in {@link OfferDetail.couponCodes}.
+   * While the user waits for a new code, when they can reveal it for one; `null` when they do not
+   * wait, whether or not there is a new code for them ({@link Coupon.revealsNewCode}). Their
+   * latest code is in {@link OfferDetail.couponCodes}.
    */
   readonly nextRevealAt: Date | null;
+  /**
+   * Whether a reveal gives the user a new code now, their first one included: offer it then. When
+   * `false`, {@link Coupon.nextRevealAt} says when it will, if they wait for one; without it, show
+   * the code they hold. It is as of when the offer was loaded: load it again once `nextRevealAt`
+   * has passed. A reveal can still answer that the coupon is unavailable.
+   */
+  readonly revealsNewCode: boolean;
   /** Where a tap leads. */
   readonly clickOut: ClickOut;
   /**
@@ -173,8 +182,8 @@ export interface CouponCode {
 /** The coupon a coupon code came from. */
 export interface CouponCodeCoupon {
   /**
-   * The coupon's id; pass it to `client.reveal(couponId)` for a new code once
-   * {@link CouponCodeCoupon.nextRevealAt} has passed.
+   * The coupon's id; pass it to `client.reveal(couponId)` for a new code when
+   * {@link CouponCodeCoupon.revealsNewCode} is `true`.
    */
   readonly id: string;
   readonly title: string;
@@ -183,12 +192,20 @@ export interface CouponCodeCoupon {
   readonly endsAt: Date | null;
   /** While the user waits for a new code, when they can reveal the coupon for one. */
   readonly nextRevealAt: Date | null;
+  /**
+   * Whether a reveal of the coupon gives the user a new code now, as {@link Coupon.revealsNewCode}.
+   * Every code the user holds of one coupon says the same: offer a new one once per coupon.
+   */
+  readonly revealsNewCode: boolean;
 }
 
 /** The offer a coupon code came from. */
 export interface CouponCodeOffer {
   readonly id: string;
-  /** Whether the offer is listed for the user now, so its detail can be opened. */
+  /**
+   * Whether the offer's detail can be opened for the user now. It does not say that a coupon of the
+   * offer can still be had.
+   */
   readonly isListed: boolean;
   readonly brand: Brand;
 }

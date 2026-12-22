@@ -784,7 +784,8 @@
                     "title": "5 € auf Kaffee und Espresso",
                     "valueText": "5 €",
                     "conditions": "Ab 30 € Bestellwert.",
-                    "nextRevealAt": "2026-12-23T09:30:00.000Z"
+                    "nextRevealAt": "2026-12-23T09:30:00.000Z",
+                    "revealsNewCode": false
                   },
                   "offer": {
                     "id": "019a8f2e-4b13-7029-b5c7-2e0d9f6a3b81",
@@ -831,7 +832,8 @@
                     "title": "5 € auf Kaffee und Espresso",
                     "valueText": "5 €",
                     "conditions": "Ab 30 € Bestellwert.",
-                    "nextRevealAt": "2026-12-23T09:30:00.000Z"
+                    "nextRevealAt": "2026-12-23T09:30:00.000Z",
+                    "revealsNewCode": false
                   },
                   "offer": {
                     "id": "019a8f2e-4b13-7029-b5c7-2e0d9f6a3b81",
@@ -1170,7 +1172,8 @@
                         "valueText": "25 %",
                         "conditions": "Ab 80 € Bestellwert. Nicht mit anderen Aktionen kombinierbar.",
                         "endsAt": "2027-03-31T21:59:59.000Z",
-                        "nextRevealAt": "2026-12-23T09:30:00.000Z"
+                        "nextRevealAt": "2026-12-23T09:30:00.000Z",
+                        "revealsNewCode": false
                       },
                       "offer": {
                         "id": "019a8f2e-3a02-7f18-a4b6-1d9c8e5f2a70",
@@ -1207,7 +1210,8 @@
                         "title": "15 % auf Gartenmöbel",
                         "valueText": "15 %",
                         "conditions": "Gilt nicht für reduzierte Artikel.",
-                        "endsAt": "2027-02-28T22:59:59.000Z"
+                        "endsAt": "2027-02-28T22:59:59.000Z",
+                        "revealsNewCode": true
                       },
                       "offer": {
                         "id": "019a8f2e-5c24-713a-86d8-3f1e0a7b4c92",
@@ -1441,7 +1445,8 @@
                     "valueText": "25 %",
                     "conditions": "Ab 80 € Bestellwert. Nicht mit anderen Aktionen kombinierbar.",
                     "endsAt": "2027-03-31T21:59:59.000Z",
-                    "nextRevealAt": "2026-12-23T09:30:00.000Z"
+                    "nextRevealAt": "2026-12-23T09:30:00.000Z",
+                    "revealsNewCode": false
                   },
                   "offer": {
                     "id": "019a8f2e-3a02-7f18-a4b6-1d9c8e5f2a70",
@@ -2095,6 +2100,7 @@
                           "conditions": "Ab 80 € Bestellwert. Nicht mit anderen Aktionen kombinierbar.",
                           "endsAt": "2027-03-31T21:59:59.000Z",
                           "nextRevealAt": "2026-12-23T09:30:00.000Z",
+                          "revealsNewCode": false,
                           "clickOut": {
                             "url": "https://go.verahub.de/c/Z_5x3itlMvapTalKrIRGLVRHZb_y2YHV"
                           }
@@ -2103,6 +2109,7 @@
                           "id": "019a8f2e-6d21-7b53-9e2f-7a3c1d4b8e16",
                           "title": "10 % auf alles",
                           "valueText": "10 %",
+                          "revealsNewCode": true,
                           "clickOut": {
                             "url": "https://go.verahub.de/c/Dh8iSZK7rqiLRGVHZ0tq5x3pTalKr4Ia"
                           }
@@ -2151,6 +2158,7 @@
                           "title": "5 € auf Kaffee und Espresso",
                           "valueText": "5 €",
                           "conditions": "Ab 30 € Bestellwert.",
+                          "revealsNewCode": true,
                           "clickOut": {
                             "url": "https://go.verahub.de/c/jiyeDdNN19v15ouhIR34YKrWNnvVr0_8"
                           }
@@ -2206,6 +2214,7 @@
                           "valueText": "15 %",
                           "conditions": "Gilt nicht für reduzierte Artikel.",
                           "endsAt": "2027-02-28T22:59:59.000Z",
+                          "revealsNewCode": true,
                           "clickOut": {
                             "url": "https://go.verahub.de/c/BWsHzuJYGczcWUvHPfgnW9aMGZZwk2UH"
                           }
@@ -2263,6 +2272,7 @@
                           "id": "019a8f2e-b146-7f97-a5eb-813c6d0a4e9c",
                           "title": "20 % auf die neue Kollektion",
                           "valueText": "20 %",
+                          "revealsNewCode": true,
                           "clickOut": {
                             "url": "https://go.verahub.de/c/JjP205040czYuNPIH4YpBa0pegW6gJC1"
                           }
@@ -2532,6 +2542,7 @@
                       "conditions": "Ab 80 € Bestellwert. Nicht mit anderen Aktionen kombinierbar.",
                       "endsAt": "2027-03-31T21:59:59.000Z",
                       "nextRevealAt": "2026-12-23T09:30:00.000Z",
+                      "revealsNewCode": false,
                       "clickOut": {
                         "url": "https://go.verahub.de/c/Z_5x3itlMvapTalKrIRGLVRHZb_y2YHV"
                       }
@@ -2540,6 +2551,7 @@
                       "id": "019a8f2e-6d21-7b53-9e2f-7a3c1d4b8e16",
                       "title": "10 % auf alles",
                       "valueText": "10 %",
+                      "revealsNewCode": true,
                       "clickOut": {
                         "url": "https://go.verahub.de/c/Dh8iSZK7rqiLRGVHZ0tq5x3pTalKr4Ia"
                       }
@@ -2561,7 +2573,8 @@
                         "valueText": "25 %",
                         "conditions": "Ab 80 € Bestellwert. Nicht mit anderen Aktionen kombinierbar.",
                         "endsAt": "2027-03-31T21:59:59.000Z",
-                        "nextRevealAt": "2026-12-23T09:30:00.000Z"
+                        "nextRevealAt": "2026-12-23T09:30:00.000Z",
+                        "revealsNewCode": false
                       },
                       "offer": {
                         "id": "019a8f2e-3a02-7f18-a4b6-1d9c8e5f2a70",
@@ -2777,7 +2790,7 @@
             }
           }
         },
-        "summary": "Get one listed offer, in the shape of the list, with the coupon codes the user holds from it",
+        "summary": "Get one offer, in the shape of the list, with the coupon codes the user holds from it",
         "security": [
           {
             "userToken": []
@@ -3500,9 +3513,13 @@
             "format": "date-time"
           },
           "nextRevealAt": {
-            "description": "While the user waits for a new code: when a reveal hands out one. Until then a reveal answers with the code they hold. Absent when a reveal answers at once: with a new code, or with the one they hold for good.",
+            "description": "While the user waits for a new code: when a reveal hands out one. Until then a reveal answers with the code they hold. Absent when a reveal answers at once: with a new code, with the one they hold for good, or with a refusal when the coupon has no new code to give (`revealsNewCode`).",
             "type": "string",
             "format": "date-time"
+          },
+          "revealsNewCode": {
+            "type": "boolean",
+            "description": "Whether a reveal gives the user a new code now, their first one included, as of this answer. When false and they wait for one, `nextRevealAt` says until when; without it, there is no new code for them: the one they hold is theirs for good, or the coupon has none to give. Read it again once `nextRevealAt` has passed. The reveal decides, and can still be refused."
           },
           "clickOut": {
             "$ref": "#/components/schemas/ClickOut",
@@ -3513,6 +3530,7 @@
           "id",
           "title",
           "valueText",
+          "revealsNewCode",
           "clickOut"
         ]
       },
@@ -3591,15 +3609,20 @@
             "format": "date-time"
           },
           "nextRevealAt": {
-            "description": "While the user waits for a new code: when a reveal hands out one. Until then a reveal answers with the code they hold. Absent when a reveal answers at once: with a new code, or with the one they hold for good.",
+            "description": "While the user waits for a new code: when a reveal hands out one. Until then a reveal answers with the code they hold. Absent when a reveal answers at once: with a new code, with the one they hold for good, or with a refusal when the coupon has no new code to give (`revealsNewCode`).",
             "type": "string",
             "format": "date-time"
+          },
+          "revealsNewCode": {
+            "type": "boolean",
+            "description": "Whether a reveal gives the user a new code now, their first one included, as of this answer. When false and they wait for one, `nextRevealAt` says until when; without it, there is no new code for them: the one they hold is theirs for good, or the coupon has none to give. Read it again once `nextRevealAt` has passed. The reveal decides, and can still be refused."
           }
         },
         "required": [
           "id",
           "title",
-          "valueText"
+          "valueText",
+          "revealsNewCode"
         ]
       },
       "CouponCodeList": {
@@ -3628,7 +3651,7 @@
           },
           "listed": {
             "type": "boolean",
-            "description": "Whether the offer has a coupon the user can get now. An app that shows coupons can then open the offer's detail; otherwise the detail answers `404 offer-not-found`."
+            "description": "Whether an app that shows coupons can open the offer's detail for the user: the offer has a coupon they can get now, or one they hold an unexpired code of that is sold out or not available to your app right now. Otherwise the detail answers `404 offer-not-found`."
           },
           "brand": {
             "$ref": "#/components/schemas/Brand"
@@ -4056,7 +4079,7 @@
             "items": {
               "$ref": "#/components/schemas/Coupon"
             },
-            "description": "Every coupon the user can get from the offer now, in VeraHub's order. Empty only when `VeraHub-Benefit-Kinds` does not state `coupon`, or the offer is listed for another kind it states."
+            "description": "Every coupon the user can get from the offer now, in VeraHub's order, and those they hold an unexpired code of that are sold out or not available to your app right now: these have no new code to give. Empty only when `VeraHub-Benefit-Kinds` does not state `coupon`, or the offer is listed for another kind it states."
           },
           "couponCodes": {
             "type": "array",

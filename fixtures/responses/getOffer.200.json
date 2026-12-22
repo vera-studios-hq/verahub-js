@@ -52,6 +52,7 @@
       "conditions": "Ab 80 € Bestellwert. Nicht mit anderen Aktionen kombinierbar.",
       "endsAt": "2027-03-31T21:59:59.000Z",
       "nextRevealAt": "2026-12-23T09:30:00.000Z",
+      "revealsNewCode": false,
       "clickOut": {
         "url": "https://go.verahub.de/c/Z_5x3itlMvapTalKrIRGLVRHZb_y2YHV"
       }
@@ -60,6 +61,7 @@
       "id": "019a8f2e-6d21-7b53-9e2f-7a3c1d4b8e16",
       "title": "10 % auf alles",
       "valueText": "10 %",
+      "revealsNewCode": true,
       "clickOut": {
         "url": "https://go.verahub.de/c/Dh8iSZK7rqiLRGVHZ0tq5x3pTalKr4Ia"
       }
@@ -81,7 +83,8 @@
         "valueText": "25 %",
         "conditions": "Ab 80 € Bestellwert. Nicht mit anderen Aktionen kombinierbar.",
         "endsAt": "2027-03-31T21:59:59.000Z",
-        "nextRevealAt": "2026-12-23T09:30:00.000Z"
+        "nextRevealAt": "2026-12-23T09:30:00.000Z",
+        "revealsNewCode": false
       },
       "offer": {
         "id": "019a8f2e-3a02-7f18-a4b6-1d9c8e5f2a70",

@@ -12,7 +12,8 @@
     "title": "5 € auf Kaffee und Espresso",
     "valueText": "5 €",
     "conditions": "Ab 30 € Bestellwert.",
-    "nextRevealAt": "2026-12-23T09:30:00.000Z"
+    "nextRevealAt": "2026-12-23T09:30:00.000Z",
+    "revealsNewCode": false
   },
   "offer": {
     "id": "019a8f2e-4b13-7029-b5c7-2e0d9f6a3b81",

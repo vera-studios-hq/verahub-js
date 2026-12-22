@@ -125,6 +125,28 @@ describe("lenient lists", () => {
     expect(loaded?.coupons.map((coupon) => coupon.id)).toEqual([keptId]);
   });
 
+  it.each([
+    ["is waiting for one", undefined, "2027-01-01T00:00:00.000Z", [false]],
+    ["is not", undefined, undefined, [true]],
+    ["is not, and it is null", null, undefined, [true]],
+    ["is not, but it is stated", false, undefined, [false]],
+    ["is not, and it is unreadable", "yes", undefined, []],
+  ])("takes a missing revealsNewCode from whether the user waits: %s", async (_, stated, nextRevealAt, expected) => {
+    const api = new FakeAPI();
+    api.on(
+      "GET",
+      "/v1/me/offers",
+      answers.json(
+        offerList((offer) => {
+          const [first] = offer["coupons"] as Record<string, unknown>[];
+          return [{ ...offer, coupons: [{ ...first, nextRevealAt, revealsNewCode: stated }] }];
+        }),
+      ),
+    );
+    const [loaded] = await makeClient(api).offers().loadNext();
+    expect(loaded?.coupons.map((coupon) => coupon.revealsNewCode)).toEqual(expected);
+  });
+
   it("leaves out an unreadable optional image", async () => {
     const api = new FakeAPI();
     api.on(

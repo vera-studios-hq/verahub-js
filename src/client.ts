@@ -191,13 +191,13 @@ export class VeraHubClient {
 
   /**
    * Reveals a coupon to the user: gives them a code, or tells why they cannot get one now. Takes a
-   * {@link Coupon} of an offer, or a coupon's id, such as a coupon code's `coupon.id` once its
-   * `nextRevealAt` has passed.
+   * {@link Coupon} of an offer, or a coupon's id, such as a coupon code's `coupon.id` when
+   * its `revealsNewCode` is `true`.
    *
    * Reveal only when the user asks for a code. To show a code the user holds, read it from
-   * {@link OfferDetail.couponCodes}, `couponCodes()`, or `couponCode(…)`: a reveal after the waiting
-   * period ({@link Coupon.nextRevealAt}) gives the user a new code. A reveal of a coupon the user
-   * holds a code of returns that code, so a repeated or retried reveal never gives a second one.
+   * {@link OfferDetail.couponCodes}, `couponCodes()`, or `couponCode(…)`: a reveal of a coupon
+   * whose {@link Coupon.revealsNewCode} is `true` gives the user a new code. A reveal of a coupon the user
+   * holds a code of otherwise returns that code, so a repeated or retried reveal never gives a second one.
    */
   async reveal(coupon: Coupon | string): Promise<RevealResult> {
     const couponId = checkedId(idOf(coupon), "couponNotFound", false);

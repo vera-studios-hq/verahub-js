@@ -358,9 +358,9 @@ export class PreviewTransport {
       return problem("rate-limited");
     }
     // As the API answers: the code the user holds of the coupon, whatever has happened to the coupon
-    // since; in the preview it always blocks a new one, a waiting period, where it has one, being ahead.
+    // since, unless a reveal gives them a new one, as for the sample's expired code.
     const held = this.couponCodes.find((couponCode) => couponIdOf(couponCode) === couponId);
-    if (held !== undefined) {
+    if (held !== undefined && !(isObject(held["coupon"]) && held["coupon"]["revealsNewCode"] === true)) {
       return [200, held];
     }
     if (this.reveal.type === "unavailable") {
@@ -376,23 +376,29 @@ export class PreviewTransport {
           return [409, { ...unknownConflict }];
       }
     }
-    // A new code is the user's for good, except of the coupon the sample's reveal is of: that one
-    // gives another code after a waiting period.
+    // A new code is the user's for good, except of a coupon that gives another one after a waiting
+    // period: the one the sample's reveal is of, and one that gave the user a code before.
     const sample = fixture("responses/revealCoupon.201");
-    const { clickOut, ...source } =
-      couponIdOf(sample) === couponId && isObject(sample["coupon"])
-        ? { ...coupon, nextRevealAt: sample["coupon"]["nextRevealAt"] }
-        : coupon;
+    const { clickOut, ...rest } = coupon;
+    const source = this.current({
+      ...rest,
+      ...((couponIdOf(sample) === couponId || held !== undefined) && { nextRevealAt: this.nextRevealAt }),
+      revealsNewCode: false,
+    });
     const couponCode: JsonObject = {
       ...withPreviewCode(sample),
       id: randomId(),
       revealedAt: new Date(this.clock.now()).toISOString(),
       expiresAt: this.later,
       clickOut,
-      coupon: this.current(source),
+      coupon: source,
       offer: { id: offer["id"], listed: true, brand: offer["brand"] },
       ...(this.report.type === "notAllowed" && { codeReport: { ...notAllowed } }),
     };
+    // Every code of a coupon says the same about the coupon.
+    for (const earlier of this.couponCodes.filter((candidate) => couponIdOf(candidate) === couponId)) {
+      earlier["coupon"] = source;
+    }
     this.couponCodes.unshift(couponCode);
     return [201, couponCode];
   }
@@ -407,8 +413,8 @@ export class PreviewTransport {
   }
 
   /**
-   * An offer as it stands for the user: a coupon they hold a code of waits until `nextRevealAt`,
-   * one they hold none of answers at once.
+   * An offer as it stands for the user: a coupon they hold a code of says what the code's coupon
+   * says about a new one, and one they hold none of gives them their first.
    */
   private offerNow(offer: JsonObject): JsonObject {
     return {
@@ -416,13 +422,10 @@ export class PreviewTransport {
       coupons: objects(offer["coupons"]).map((entry) => {
         const { nextRevealAt: _, ...coupon } = this.current(entry);
         const held = this.couponCodes.find((couponCode) => couponIdOf(couponCode) === coupon["id"]);
-        if (held === undefined) {
-          return coupon;
-        }
-        const heldCoupon = isObject(held["coupon"]) ? held["coupon"] : {};
-        return heldCoupon["nextRevealAt"] === undefined
-          ? coupon
-          : { ...coupon, nextRevealAt: heldCoupon["nextRevealAt"] };
+        const { nextRevealAt, revealsNewCode } = isObject(held?.["coupon"])
+          ? held["coupon"]
+          : { nextRevealAt: undefined, revealsNewCode: true };
+        return { ...coupon, revealsNewCode, ...(nextRevealAt !== undefined && { nextRevealAt }) };
       }),
     };
   }

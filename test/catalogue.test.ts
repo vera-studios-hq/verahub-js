@@ -44,6 +44,7 @@ describe("the catalogue", () => {
     expect(offer?.coupons[0]?.clickOut.url).toBe("https://go.verahub.de/c/Z_5x3itlMvapTalKrIRGLVRHZb_y2YHV");
     expect(offer?.coupons[1]?.conditions).toBeNull();
     expect(offer?.coupons[1]?.nextRevealAt).toBeNull();
+    expect(offer?.coupons.map((coupon) => coupon.revealsNewCode)).toEqual([false, true]);
     expect(offer?.feedId).toBe(FEED);
     // An offer without a subline, of a brand without a wide logo.
     expect(offers[1]?.subline).toBeNull();
