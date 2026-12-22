@@ -6,30 +6,41 @@ tag. The VeraHub SDKs share major and minor versions: the iOS SDK
 ([`verahub-android`](https://github.com/vera-studios-hq/verahub-android)) at the same minor version
 have the same features.
 
-## Unreleased
+## 0.4.0
 
-- A `Coupon`, and the `coupon` of a `CouponCode`, carry `revealsNewCode`: whether a reveal gives the
-  user a new code now. A code they keep for good and a code whose waiting period is over looked the
-  same before; now your app can offer a new code only when there is one. A `Coupon` or `CouponCode`
-  your code builds itself, such as a test double, needs the field.
-- A report's comment is sent as VeraHub takes it: line breaks as line feeds, any other control
-  character as a space, and the first 500 Unicode code points. Such a comment rejected as
-  `unexpected` before, also in the preview. Your own cleaning still works, and you can drop it.
-- The preview's images load: each is a placeholder in the size VeraHub serves, as a data URL. The
-  URLs of before did not resolve.
+Your app can tell whether a user gets another code of a coupon, and the preview shows more of the
+states your screens need. Code written for 0.3.0 builds and
+runs, with two things to check:
+
 - `usePagedList` is loading (`isLoading`) while its list is `null`, and in the first render of a list
   whose first page is not loaded, so "no offers" no longer shows for a moment. A screen that passes
   `null` for good, such as while no user is signed in or after your own query for the list failed,
   now stays loading: show something else there. A list that has pages shows them in the first
   render.
+- A `Coupon` or `CouponCode` your code builds itself, such as a test double, needs `revealsNewCode`.
+
+What is new:
+
+- A `Coupon`, and the `coupon` of a `CouponCode`, carry `revealsNewCode`: whether a reveal gives the
+  user a new code now. A code they keep for good and a code whose waiting period is over looked the
+  same before; now your app can offer a new code only when there is one. The README shows what to
+  show in each case.
+- An offer's detail keeps a coupon the user holds an unexpired code of, also when it is sold out or
+  not available to your app right now. So whoever took a coupon's last code still finds the offer,
+  the coupon, and their code. `isListed` on a coupon code's offer says whether that detail opens, no
+  longer that a coupon of the offer can still be had. This comes from VeraHub and reaches apps with
+  0.3 too.
+- A report's comment is sent as VeraHub takes it: line breaks as line feeds, any other control
+  character as a space, and the first 500 Unicode code points. Such a comment rejected as
+  `unexpected` before, also in the preview. Your own cleaning still works, and you can drop it.
 - The preview has more sample data: four offers across categories, one without a subline and a wide
   logo, category counts that match them, a coupon whose new code comes with a `nextRevealAt`, and an
   expired coupon code whose coupon gives a new one. Every sample offer opens, and every sample
   coupon can be revealed. The first offer and its coupons are as before; a test that counts the
   sample's offers or coupon codes, or expects every code the user holds to be current, needs
   adjusting.
-- `offers({ category })` with half of a surrogate pair in the category fails with a `VeraHubError`,
-  as any other category VeraHub refuses, no longer with a `URIError`.
+- The preview's images load: each is a placeholder in the size VeraHub serves, as a data URL. The
+  URLs of before did not resolve.
 - The preview can show a code that cannot be reported, an expired code, and a refused report: its
   options take `report`, a `CodeReportBehaviour`. `{ type: "notAllowed" }` shows the user's codes
   as ones that cannot be reported, `{ type: "expired" }` shows the codes the user holds at the
@@ -43,7 +54,8 @@ have the same features.
   code, and request id, as in the iOS and Android SDKs.
 - An id with half of a surrogate pair is refused as `offerNotFound`, `couponNotFound`, or
   `couponCodeNotFound`, as any other id VeraHub cannot have, no longer with a `URIError`; a
-  `feedId` with one is left out.
+  `feedId` with one is left out. `offers({ category })` with one in the category fails with a
+  `VeraHubError`, as any other category VeraHub refuses.
 
 ## 0.3.0
 
