@@ -64,6 +64,31 @@ function offerList(change: (offer: Record<string, unknown>) => unknown[]): Recor
   return { ...list, items: change({ ...items[0] }) };
 }
 
+describe("a category", () => {
+  it("with half a surrogate pair is VeraHub's to refuse, not a URIError", async () => {
+    const api = new FakeAPI();
+    api.on("GET", "/v1/me/offers", answers.problem("request-invalid"));
+    const error = await veraHubError(() => makeClient(api).offers({ category: "pets\ud800" }).loadNext());
+    expect(error.kind).toBe("unexpected");
+    expect(error.status).toBe(400);
+    expect(api.receivedOf("GET", "/v1/me/offers")[0]?.query["category"]).toEqual(["pets\ufffd"]);
+    // No category has such a key, so the request breaks the spec on purpose.
+    expect(api.violations.splice(0)).toHaveLength(1);
+  });
+
+  it("that untyped JavaScript passes as a number is VeraHub's to refuse, not a TypeError", async () => {
+    const api = new FakeAPI();
+    api.on("GET", "/v1/me/offers", answers.problem("request-invalid"));
+    const error = await veraHubError(() =>
+      makeClient(api)
+        .offers({ category: 5 as unknown as string })
+        .loadNext(),
+    );
+    expect(error.status).toBe(400);
+    expect(api.receivedOf("GET", "/v1/me/offers")[0]?.query["category"]).toEqual(["5"]);
+  });
+});
+
 describe("lenient lists", () => {
   it("skips an unreadable offer and shows the others", async () => {
     const api = new FakeAPI();
@@ -131,7 +156,7 @@ describe("expired lists", () => {
       request.query["cursor"] === undefined ? answers.json(first) : answers.problem("cursor-invalid"),
     );
     const couponCodes = makeClient(api).couponCodes();
-    expect(await couponCodes.loadNext()).toHaveLength(1);
+    expect(await couponCodes.loadNext()).toHaveLength(2);
 
     expect((await veraHubError(() => couponCodes.loadNext())).kind).toBe("listExpired");
     expect((await veraHubError(() => couponCodes.loadNext())).kind).toBe("listExpired");

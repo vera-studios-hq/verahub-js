@@ -37,6 +37,43 @@
       "codeReport": {
         "allowed": true
       }
+    },
+    {
+      "id": "0199d2c4-1b46-7f97-94ea-702b5c9f3d8b",
+      "code": "GARTEN-6H2P-84ZN",
+      "revealedAt": "2026-10-11T16:45:00.000Z",
+      "expiresAt": "2026-11-15T22:59:59.000Z",
+      "expired": true,
+      "clickOut": {
+        "url": "https://go.verahub.de/c/BWsHzuJYGczcWUvHPfgnW9aMGZZwk2UH"
+      },
+      "coupon": {
+        "id": "019a8f2e-9f24-7d75-b2c8-5e0f3a7d1b69",
+        "title": "15 % auf Gartenmöbel",
+        "valueText": "15 %",
+        "conditions": "Gilt nicht für reduzierte Artikel.",
+        "endsAt": "2027-02-28T22:59:59.000Z"
+      },
+      "offer": {
+        "id": "019a8f2e-5c24-713a-86d8-3f1e0a7b4c92",
+        "listed": true,
+        "brand": {
+          "name": "Grünhof",
+          "logo": {
+            "url": "https://media.verahub.io/images/qslq4phL1J1Kebz6xF6ECw.webp",
+            "width": 512,
+            "height": 512
+          },
+          "logoWide": {
+            "url": "https://media.verahub.io/images/JYU8V1Vvy1eEBZ7yIY9FQg.webp",
+            "width": 768,
+            "height": 256
+          }
+        }
+      },
+      "codeReport": {
+        "allowed": false
+      }
     }
   ]
 }

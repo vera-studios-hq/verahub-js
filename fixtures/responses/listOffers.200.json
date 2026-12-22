@@ -67,6 +67,166 @@
           }
         }
       ]
+    },
+    {
+      "id": "019a8f2e-4b13-7029-b5c7-2e0d9f6a3b81",
+      "brand": {
+        "name": "Kaffeestube Nord",
+        "logo": {
+          "url": "https://media.verahub.io/images/VbRuRXHez9GEwPnPtoCjYg.webp",
+          "width": 512,
+          "height": 512
+        }
+      },
+      "valueText": "5 €",
+      "title": "5 € auf Kaffee und Espresso",
+      "description": "Die Kaffeestube Nord röstet ihre Bohnen in kleinen Mengen und verschickt sie noch am selben Tag.",
+      "images": {
+        "wide": {
+          "url": "https://media.verahub.io/images/Uyzj_nf2aVWthsEZbs8i4g.webp",
+          "width": 1600,
+          "height": 900
+        },
+        "square": {
+          "url": "https://media.verahub.io/images/ktn-EOOzijIkWwFI2twc7Q.webp",
+          "width": 1080,
+          "height": 1080
+        },
+        "tall": {
+          "url": "https://media.verahub.io/images/socnDnQosZpAJZhTSxAKGQ.webp",
+          "width": 1080,
+          "height": 1440
+        }
+      },
+      "categories": [
+        {
+          "key": "food-drinks",
+          "name": "Essen & Trinken"
+        }
+      ],
+      "coupons": [
+        {
+          "id": "019a8f2e-8e13-7c64-a1b7-4d9e2f6c0a58",
+          "title": "5 € auf Kaffee und Espresso",
+          "valueText": "5 €",
+          "conditions": "Ab 30 € Bestellwert.",
+          "clickOut": {
+            "url": "https://go.verahub.de/c/jiyeDdNN19v15ouhIR34YKrWNnvVr0_8"
+          }
+        }
+      ]
+    },
+    {
+      "id": "019a8f2e-5c24-713a-86d8-3f1e0a7b4c92",
+      "brand": {
+        "name": "Grünhof",
+        "logo": {
+          "url": "https://media.verahub.io/images/qslq4phL1J1Kebz6xF6ECw.webp",
+          "width": 512,
+          "height": 512
+        },
+        "logoWide": {
+          "url": "https://media.verahub.io/images/JYU8V1Vvy1eEBZ7yIY9FQg.webp",
+          "width": 768,
+          "height": 256
+        }
+      },
+      "valueText": "15 %",
+      "title": "15 % auf Gartenmöbel",
+      "subline": "Für Balkon, Terrasse und Garten",
+      "description": "Grünhof fertigt Tische, Bänke und Liegen aus heimischem Holz. Die Möbel sind wetterfest geölt und kommen fertig montiert zu dir nach Hause.",
+      "images": {
+        "wide": {
+          "url": "https://media.verahub.io/images/6ly7bG5bZGGGrHSCDbHNiw.webp",
+          "width": 1600,
+          "height": 900
+        },
+        "square": {
+          "url": "https://media.verahub.io/images/uNX_phhV25cFaldlolNtKg.webp",
+          "width": 1080,
+          "height": 1080
+        },
+        "tall": {
+          "url": "https://media.verahub.io/images/Lco16BfMnrJVURBy3sNxZA.webp",
+          "width": 1080,
+          "height": 1440
+        }
+      },
+      "categories": [
+        {
+          "key": "home-garden",
+          "name": "Wohnen & Garten"
+        }
+      ],
+      "coupons": [
+        {
+          "id": "019a8f2e-9f24-7d75-b2c8-5e0f3a7d1b69",
+          "title": "15 % auf Gartenmöbel",
+          "valueText": "15 %",
+          "conditions": "Gilt nicht für reduzierte Artikel.",
+          "endsAt": "2027-02-28T22:59:59.000Z",
+          "clickOut": {
+            "url": "https://go.verahub.de/c/BWsHzuJYGczcWUvHPfgnW9aMGZZwk2UH"
+          }
+        }
+      ]
+    },
+    {
+      "id": "019a8f2e-6d35-724b-97e9-402f1b8c5da3",
+      "brand": {
+        "name": "Fadenlauf",
+        "logo": {
+          "url": "https://media.verahub.io/images/5OvsOMLvG4rhXLZA77jVYA.webp",
+          "width": 512,
+          "height": 512
+        },
+        "logoWide": {
+          "url": "https://media.verahub.io/images/0or4PusPlRTf8TIw5oClpQ.webp",
+          "width": 768,
+          "height": 256
+        }
+      },
+      "valueText": "20 %",
+      "title": "20 % auf die neue Kollektion",
+      "subline": "Mode für Groß und Klein",
+      "description": "Fadenlauf näht Kleidung aus Bio-Baumwolle, von der Strickjacke bis zum Strampler.",
+      "images": {
+        "wide": {
+          "url": "https://media.verahub.io/images/TF6BHp8oYm0Z1N9ylHhBjg.webp",
+          "width": 1600,
+          "height": 900
+        },
+        "square": {
+          "url": "https://media.verahub.io/images/S78UiGQhyPywMzef7ohTXg.webp",
+          "width": 1080,
+          "height": 1080
+        },
+        "tall": {
+          "url": "https://media.verahub.io/images/OR-z02QlPcRdk75Eeo9Zlg.webp",
+          "width": 1080,
+          "height": 1440
+        }
+      },
+      "categories": [
+        {
+          "key": "fashion",
+          "name": "Mode & Accessoires"
+        },
+        {
+          "key": "kids",
+          "name": "Baby, Kind & Spielzeug"
+        }
+      ],
+      "coupons": [
+        {
+          "id": "019a8f2e-b146-7f97-a5eb-813c6d0a4e9c",
+          "title": "20 % auf die neue Kollektion",
+          "valueText": "20 %",
+          "clickOut": {
+            "url": "https://go.verahub.de/c/JjP205040czYuNPIH4YpBa0pegW6gJC1"
+          }
+        }
+      ]
     }
   ],
   "feedId": "AQEBmo8wHkR8CbKoXW8-nBonaSLSpIw-H6BbfSnkwGqR89K45Fc",

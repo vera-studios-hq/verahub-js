@@ -28,7 +28,7 @@ describe("the catalogue", () => {
     api.on("GET", "/v1/me/offers", lastPage("responses/listOffers.200"));
     const offers = await makeClient(api).offers().loadNext();
 
-    expect(offers).toHaveLength(1);
+    expect(offers).toHaveLength(4);
     const offer = offers[0];
     expect(offer?.id).toBe(OFFER);
     expect(offer?.brand.name).toBe("Alpenwerk");
@@ -45,6 +45,9 @@ describe("the catalogue", () => {
     expect(offer?.coupons[1]?.conditions).toBeNull();
     expect(offer?.coupons[1]?.nextRevealAt).toBeNull();
     expect(offer?.feedId).toBe(FEED);
+    // An offer without a subline, of a brand without a wide logo.
+    expect(offers[1]?.subline).toBeNull();
+    expect(offers[1]?.brand.logoWide).toBeNull();
   });
 
   it("reads the detail fixture and keeps the feed load", async () => {
@@ -124,7 +127,7 @@ describe("the catalogue", () => {
     const api = new FakeAPI();
     api.on("GET", "/v1/me/categories", answers.ok("responses/listCategories.200"));
     const categories = await makeClient(api).categories();
-    expect(categories[0]).toEqual({ key: "fashion", name: "Mode & Accessoires", offerCount: 12 });
+    expect(categories[0]).toEqual({ key: "fashion", name: "Mode & Accessoires", offerCount: 2 });
     const items = fixtureJson("responses/listCategories.200")["items"];
     expect(categories).toHaveLength(Array.isArray(items) ? items.length : -1);
   });
@@ -143,6 +146,7 @@ describe("the catalogue", () => {
     const one = await client.couponCode("019a8f2e-7c41-7d30-9b5e-3f0c2a6d8e14");
 
     expect(couponCodes[0]).toEqual(one);
+    expect(couponCodes.map((couponCode) => couponCode.isExpired)).toEqual([false, true]);
     expect(one.code).toBe("ALPEN-7K4Q-92XD");
     expect(one.revealedAt).toEqual(date("2026-11-23T09:30:00.000Z"));
     expect(one.expiresAt).toEqual(date("2027-03-31T21:59:59.000Z"));
@@ -371,6 +375,6 @@ describe("the catalogue", () => {
     });
     const couponCodes = makeClient(api).couponCodes();
     await expect(couponCodes.loadNext()).rejects.toBeInstanceOf(VeraHubError);
-    expect(await couponCodes.loadNext()).toHaveLength(1);
+    expect(await couponCodes.loadNext()).toHaveLength(2);
   });
 });

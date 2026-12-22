@@ -43,13 +43,69 @@ describe("the preview", () => {
   it("shows the sample offers and categories without a backend", async () => {
     const { client } = preview();
     const offers = await client.offers().loadNext();
-    expect(offers.map((offer) => offer.brand.name)).toEqual(["Alpenwerk"]);
-    expect(await client.offers({ category: "pets" }).loadNext()).toEqual([]);
-    expect(await client.offers({ category: "fashion" }).loadNext()).toHaveLength(1);
-    expect((await client.categories())[0]?.key).toBe("fashion");
+    expect(offers.map((offer) => offer.brand.name)).toEqual(["Alpenwerk", "Kaffeestube Nord", "Grünhof", "Fadenlauf"]);
+    const categories = await client.categories();
+    expect(categories[0]?.key).toBe("fashion");
+    for (const { key, offerCount } of categories) {
+      const filtered = await client.offers({ category: key }).loadNext();
+      expect(filtered.map((offer) => offer.id)).toEqual(
+        offers.filter((offer) => offer.categories.some((category) => category.key === key)).map((offer) => offer.id),
+      );
+      expect(filtered).toHaveLength(offerCount);
+    }
     const detail = await client.offerDetail(offers[0]!);
     expect(detail.offer.coupons).toHaveLength(2);
     expect(detail.couponCodes).toHaveLength(1);
+  });
+
+  it("opens every sample offer and reveals every sample coupon", async () => {
+    const { client } = preview();
+    for (const offer of await client.offers().loadNext()) {
+      const { feedId: _, ...listed } = offer;
+      expect((await client.offerDetail(offer)).offer).toMatchObject(listed);
+      for (const coupon of offer.coupons) {
+        const result = await client.reveal(coupon);
+        if (result.type !== "revealed") {
+          throw new Error(`expected a code, got ${result.type}`);
+        }
+        expect(result.couponCode.coupon.id).toBe(coupon.id);
+        expect(result.couponCode.offer.id).toBe(offer.id);
+        expect((await client.offerDetail(offer)).couponCodes).toContainEqual(result.couponCode);
+      }
+    }
+  });
+
+  it("pages the sample offers", async () => {
+    const list = preview().client.offers({ pageSize: 3 });
+    expect(await list.loadNext()).toHaveLength(3);
+    expect(list.isComplete).toBe(false);
+    expect(await list.loadNext()).toHaveLength(1);
+    expect(list.isComplete).toBe(true);
+  });
+
+  it("gives a new code with a waiting period", async () => {
+    const { client } = preview();
+    const offer = (await client.offers().loadNext())[1]!;
+    expect(offer.coupons[0]?.nextRevealAt).toBeNull();
+
+    const first = await client.reveal(offer.coupons[0]!);
+    if (first.type !== "revealed" || !first.created) {
+      throw new Error(`expected a new code, got ${JSON.stringify(first)}`);
+    }
+    const { nextRevealAt } = first.couponCode.coupon;
+    expect(nextRevealAt?.getTime()).toBeGreaterThan(Date.now());
+    expect((await client.offerDetail(offer)).offer.coupons[0]?.nextRevealAt).toEqual(nextRevealAt);
+    expect(await client.reveal(offer.coupons[0]!)).toEqual({ ...first, created: false });
+  });
+
+  it("shows an expired code, which its coupon still answers", async () => {
+    const { client } = preview();
+    const expired = (await client.couponCodes().loadNext())[1]!;
+    expect(expired.isExpired).toBe(true);
+    expect(expired.expiresAt!.getTime()).toBeLessThan(Date.now());
+    expect(expired.codeReport).toEqual({ isAllowed: false, nextReportAt: null });
+    expect(await client.reveal(expired.coupon.id)).toEqual({ type: "revealed", couponCode: expired, created: false });
+    expect(await client.reportCouponCode(expired)).toEqual({ type: "expired" });
   });
 
   it("pages the sample lists by the chosen page size", async () => {
@@ -61,18 +117,21 @@ describe("the preview", () => {
     const first = await couponCodes.loadNext();
     expect(couponCodes.isComplete).toBe(false);
     const second = await couponCodes.loadNext();
+    expect(couponCodes.isComplete).toBe(false);
+    const third = await couponCodes.loadNext();
 
     expect(first).toHaveLength(1);
     expect(second).toHaveLength(1);
+    expect(third).toHaveLength(1);
     expect(couponCodes.isComplete).toBe(true);
     expect(first[0]?.coupon.id).toBe(offer!.coupons[1]!.id);
     expect(second[0]?.coupon.id).toBe(offer!.coupons[0]!.id);
-    expect(await client.couponCodes().loadNext()).toHaveLength(2);
+    expect(await client.couponCodes().loadNext()).toHaveLength(3);
   });
 
   it("gives codes that are visibly fake", async () => {
     const couponCodes = await preview().client.couponCodes().loadNext();
-    expect(couponCodes).toHaveLength(1);
+    expect(couponCodes).toHaveLength(2);
     expect(couponCodes.every((couponCode) => couponCode.code.startsWith("PREVIEW-"))).toBe(true);
   });
 
@@ -111,7 +170,7 @@ describe("the preview", () => {
     expect(held?.coupon.nextRevealAt).toEqual(nextRevealAt);
 
     expect(await client.reveal(offer.coupons[0]!)).toEqual({ type: "revealed", couponCode: held, created: false });
-    expect(await client.couponCodes().loadNext()).toHaveLength(1);
+    expect(await client.couponCodes().loadNext()).toHaveLength(2);
   });
 
   it("answers an unknown coupon or coupon code as not found", async () => {
@@ -168,7 +227,7 @@ describe("the preview", () => {
     expect(error.status).toBe(429);
     expect(error.problemCode).toBe("rate-limited");
     expect(error.retryAfter).toBe(42);
-    expect(await server.client.couponCodes().loadNext()).toHaveLength(1);
+    expect(await server.client.couponCodes().loadNext()).toHaveLength(2);
   });
 
   it("waits out a short rate limit before the reveal rejects", async () => {
@@ -322,10 +381,11 @@ describe("the preview", () => {
     const clock = new RunawayClock();
     const server = preview({ report: { type: "expired" } }, clock);
     const { client } = server;
-    const [held] = await client.couponCodes().loadNext();
+    const [held, past] = await client.couponCodes().loadNext();
     if (held === undefined) {
       throw new Error("no sample coupon code");
     }
+    expect(past?.expiresAt).toEqual(new Date("2026-11-15T22:59:59.000Z"));
     expect(held.isExpired).toBe(true);
     expect(held.expiresAt!.getTime()).toBeLessThanOrEqual(clock.now());
     expect(held.codeReport).toEqual({ isAllowed: false, nextReportAt: null });

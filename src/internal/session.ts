@@ -12,7 +12,7 @@ export interface Endpoint {
   readonly method: "GET" | "PUT" | "POST";
   /** The path's segments after `/v1/me`, each sent as one encoded segment. */
   readonly path: readonly string[];
-  readonly query?: readonly (readonly [string, string])[];
+  readonly query?: readonly (readonly [string, unknown])[];
   /** The JSON body, written anew for each attempt, so a time in it is the attempt's. */
   readonly body?: () => unknown;
   /** Asked before each attempt; when it says no, the request is abandoned with {@link Abandoned}. */
@@ -276,7 +276,11 @@ export class Session {
   }
 
   private url(endpoint: Endpoint): string {
-    const query = (endpoint.query ?? []).map(([key, value]) => `${key}=${encodeURIComponent(value)}`).join("&");
+    // Half of a surrogate pair cannot be encoded; as in `URLSearchParams`, U+FFFD takes its place, so
+    // a value the app passed, such as a category, is VeraHub's to refuse.
+    const query = (endpoint.query ?? [])
+      .map(([key, value]) => `${key}=${encodeURIComponent(String(value).replace(/[\ud800-\udfff]/gu, "\ufffd"))}`)
+      .join("&");
     return `${this.baseUrl}/v1/me${encodedSegments(endpoint)}${query === "" ? "" : `?${query}`}`;
   }
 

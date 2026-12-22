@@ -43,17 +43,17 @@ export interface VeraHubPreviewServerOptions {
    *   again.
    * - `{ type: "notAllowed" }`: the user's codes cannot be reported, for a reason this SDK version
    *   does not know: their `codeReport` is not allowed and has no `nextReportAt`, also for a code a
-   *   reveal gives. A report anyway answers `notAllowed`.
+   *   reveal gives. A report of a code that has not expired answers `notAllowed`.
    * - `{ type: "expired" }`: the codes the user holds when the preview starts have expired:
    *   `isExpired` is `true`, and a report answers `expired`. A code a reveal gives is new, as on a
    *   deployment, which never gives an expired one.
-   * - `{ type: "refusedAtReport", refusal }`: the codes say they can be reported, but a report is
-   *   refused with this result (`notAllowed` or `expired`), as when a code expires, or VeraHub stops
-   *   allowing its report, after your screen loaded it. An app that disables or hides its report
-   *   button for `notAllowed` and `expired` never sends a report there; this option shows how it
-   *   handles the result. `expired` expires only the code reported: it then shows as expired, the
-   *   others stay current until they are reported. `notAllowed` stores nothing and leaves the code
-   *   as it was.
+   * - `{ type: "refusedAtReport", refusal }`: the codes that have not expired say they can be
+   *   reported, but a report is refused with this result (`notAllowed` or `expired`), as when a code
+   *   expires, or VeraHub stops allowing its report, after your screen loaded it. An app that disables
+   *   or hides its report button for `notAllowed` and `expired` never sends a report there; this
+   *   option shows how it handles the result. `expired` expires only the code reported: it then shows
+   *   as expired, the others stay current until they are reported. `notAllowed` stores nothing and
+   *   leaves the code as it was.
    */
   readonly report?: CodeReportBehaviour;
   /** Seconds each answer takes, to show your loading states; 0.3 by default. */

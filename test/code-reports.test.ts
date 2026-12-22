@@ -236,7 +236,11 @@ describe("a coupon code's codeReport", () => {
     api.on("POST", "/v1/me/coupon-codes", { status: 201, body: fixture("responses/revealCoupon.201") });
     const client = makeClient(api);
     const allowed = { isAllowed: true, nextReportAt: null };
-    expect((await client.couponCodes().loadNext()).map((couponCode) => couponCode.codeReport)).toEqual([allowed]);
+    // The second is expired, so it cannot be reported.
+    expect((await client.couponCodes().loadNext()).map((couponCode) => couponCode.codeReport)).toEqual([
+      allowed,
+      { isAllowed: false, nextReportAt: null },
+    ]);
     expect((await client.offerDetail("o-1")).couponCodes.map((couponCode) => couponCode.codeReport)).toEqual([allowed]);
     const revealed = await client.reveal("c-1");
     expect(revealed.type === "revealed" ? revealed.couponCode.codeReport : null).toEqual(allowed);
