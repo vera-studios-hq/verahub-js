@@ -11,8 +11,8 @@ have the same features.
 - The preview has more sample data: four offers across categories, one without a subline and a wide
   logo, category counts that match them, a coupon whose new code comes with a `nextRevealAt`, and an
   expired coupon code. Every sample offer opens, and every sample coupon can be revealed. The first
-  offer and its coupons are as before; a test that counts the sample's offers or coupon codes needs
-  the new numbers.
+  offer and its coupons are as before; a test that counts the sample's offers or coupon codes, or
+  expects every code the user holds to be current, needs adjusting.
 - `offers({ category })` with half of a surrogate pair in the category fails with a `VeraHubError`,
   as any other category VeraHub refuses, no longer with a `URIError`.
 - The preview can show a code that cannot be reported, an expired code, and a refused report: its
