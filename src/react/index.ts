@@ -138,7 +138,8 @@ export interface PagedListState<Item> {
  * ```
  *
  * `null` stands for a list still to come, as while {@link useVeraHubClient} creates the client: it
- * is loading. While no user is signed in, show something else instead.
+ * is loading. While no user is signed in, or when your own query for the list failed, show something
+ * else instead.
  */
 export function usePagedList<Item>(list: PagedList<Item> | null): PagedListState<Item> {
   const [state, setState] = useState(() => startOf(list));

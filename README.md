@@ -204,7 +204,8 @@ smaller size counts as 1, a larger one as 100, and every page of a list asks for
 size. `usePagedList(list)` renders a list in React: it loads the first page and the next on
 `loadNext()`; pass a new list (`useMemo`) to start a new feed load. Pass `null` while there is no
 client yet: it is loading, as a list whose first page is. A list is empty once it `isComplete`
-without items; while no user is signed in, show something else instead of the list.
+without items. While no user is signed in, or when your own query for the list failed, show
+something else instead.
 
 Report each offer of a list with `client.offerBecameVisible(offer)` and
 `client.offerBecameHidden(offer)`: visible when at least half of it is on screen, hidden when less

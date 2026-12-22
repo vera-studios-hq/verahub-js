@@ -15,8 +15,9 @@ have the same features.
   URLs of before did not resolve.
 - `usePagedList` is loading (`isLoading`) while its list is `null`, and in the first render of a list
   whose first page is not loaded, so "no offers" no longer shows for a moment. A screen that passes
-  `null` for good, such as while no user is signed in, now stays loading: show something else there.
-  A list that has pages shows them in the first render.
+  `null` for good, such as while no user is signed in or after your own query for the list failed,
+  now stays loading: show something else there. A list that has pages shows them in the first
+  render.
 - The preview has more sample data: four offers across categories, one without a subline and a wide
   logo, category counts that match them, a coupon whose new code comes with a `nextRevealAt`, and an
   expired coupon code. Every sample offer opens, and every sample coupon can be revealed. The first

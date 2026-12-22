@@ -141,6 +141,41 @@ describe("lenient lists", () => {
     expect(loaded?.brand.logo.width).toBe(512);
   });
 
+  it.each([
+    ["a data URL of an image", "data:image/png;base64,AA==", true],
+    ["a data URL of something else", "data:text/html,x", false],
+    ["another scheme", "javascript:alert(1)", false],
+  ])("takes as an image's address: %s", async (_, url, isTaken) => {
+    const api = new FakeAPI();
+    api.on(
+      "GET",
+      "/v1/me/offers",
+      answers.json(
+        offerList((offer) => [
+          { ...offer, brand: { ...(offer["brand"] as object), logoWide: { url, width: 768, height: 256 } } },
+        ]),
+      ),
+    );
+    const [loaded] = await makeClient(api).offers().loadNext();
+    expect(loaded?.brand.logoWide?.url).toBe(isTaken ? url : undefined);
+  });
+
+  it("skips a coupon whose click-out is a data URL", async () => {
+    const api = new FakeAPI();
+    api.on(
+      "GET",
+      "/v1/me/offers",
+      answers.json(
+        offerList((offer) => {
+          const [first] = offer["coupons"] as Record<string, unknown>[];
+          return [{ ...offer, coupons: [{ ...first, clickOut: { url: "data:image/png;base64,AA==" } }] }];
+        }),
+      ),
+    );
+    const [loaded] = await makeClient(api).offers().loadNext();
+    expect(loaded?.coupons).toEqual([]);
+  });
+
   it("fails as unexpected for an answer that is not a list", async () => {
     const api = new FakeAPI();
     api.on("GET", "/v1/me/offers", { status: 200, body: "<html>" });
