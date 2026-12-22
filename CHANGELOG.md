@@ -8,6 +8,10 @@ have the same features.
 
 ## Unreleased
 
+- A `Coupon`, and the `coupon` of a `CouponCode`, carry `revealsNewCode`: whether a reveal gives the
+  user a new code now. A code they keep for good and a code whose waiting period is over looked the
+  same before; now your app can offer a new code only when there is one. A `Coupon` or `CouponCode`
+  your code builds itself, such as a test double, needs the field.
 - A report's comment is sent as VeraHub takes it: line breaks as line feeds, any other control
   character as a space, and the first 500 Unicode code points. Such a comment rejected as
   `unexpected` before, also in the preview. Your own cleaning still works, and you can drop it.
@@ -20,9 +24,10 @@ have the same features.
   render.
 - The preview has more sample data: four offers across categories, one without a subline and a wide
   logo, category counts that match them, a coupon whose new code comes with a `nextRevealAt`, and an
-  expired coupon code. Every sample offer opens, and every sample coupon can be revealed. The first
-  offer and its coupons are as before; a test that counts the sample's offers or coupon codes, or
-  expects every code the user holds to be current, needs adjusting.
+  expired coupon code whose coupon gives a new one. Every sample offer opens, and every sample
+  coupon can be revealed. The first offer and its coupons are as before; a test that counts the
+  sample's offers or coupon codes, or expects every code the user holds to be current, needs
+  adjusting.
 - `offers({ category })` with half of a surrogate pair in the category fails with a `VeraHubError`,
   as any other category VeraHub refuses, no longer with a `URIError`.
 - The preview can show a code that cannot be reported, an expired code, and a refused report: its

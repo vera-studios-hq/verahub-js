@@ -200,7 +200,8 @@ export const fixtures: Readonly<Record<string, unknown>> = {
       "valueText": "25 %",
       "conditions": "Ab 80 € Bestellwert. Nicht mit anderen Aktionen kombinierbar.",
       "endsAt": "2027-03-31T21:59:59.000Z",
-      "nextRevealAt": "2026-12-23T09:30:00.000Z"
+      "nextRevealAt": "2026-12-23T09:30:00.000Z",
+      "revealsNewCode": false
     },
     "offer": {
       "id": "019a8f2e-3a02-7f18-a4b6-1d9c8e5f2a70",
@@ -277,6 +278,7 @@ export const fixtures: Readonly<Record<string, unknown>> = {
         "conditions": "Ab 80 € Bestellwert. Nicht mit anderen Aktionen kombinierbar.",
         "endsAt": "2027-03-31T21:59:59.000Z",
         "nextRevealAt": "2026-12-23T09:30:00.000Z",
+        "revealsNewCode": false,
         "clickOut": {
           "url": "https://go.verahub.de/c/Z_5x3itlMvapTalKrIRGLVRHZb_y2YHV"
         }
@@ -285,6 +287,7 @@ export const fixtures: Readonly<Record<string, unknown>> = {
         "id": "019a8f2e-6d21-7b53-9e2f-7a3c1d4b8e16",
         "title": "10 % auf alles",
         "valueText": "10 %",
+        "revealsNewCode": true,
         "clickOut": {
           "url": "https://go.verahub.de/c/Dh8iSZK7rqiLRGVHZ0tq5x3pTalKr4Ia"
         }
@@ -306,7 +309,8 @@ export const fixtures: Readonly<Record<string, unknown>> = {
           "valueText": "25 %",
           "conditions": "Ab 80 € Bestellwert. Nicht mit anderen Aktionen kombinierbar.",
           "endsAt": "2027-03-31T21:59:59.000Z",
-          "nextRevealAt": "2026-12-23T09:30:00.000Z"
+          "nextRevealAt": "2026-12-23T09:30:00.000Z",
+          "revealsNewCode": false
         },
         "offer": {
           "id": "019a8f2e-3a02-7f18-a4b6-1d9c8e5f2a70",
@@ -412,7 +416,8 @@ export const fixtures: Readonly<Record<string, unknown>> = {
           "valueText": "25 %",
           "conditions": "Ab 80 € Bestellwert. Nicht mit anderen Aktionen kombinierbar.",
           "endsAt": "2027-03-31T21:59:59.000Z",
-          "nextRevealAt": "2026-12-23T09:30:00.000Z"
+          "nextRevealAt": "2026-12-23T09:30:00.000Z",
+          "revealsNewCode": false
         },
         "offer": {
           "id": "019a8f2e-3a02-7f18-a4b6-1d9c8e5f2a70",
@@ -449,7 +454,8 @@ export const fixtures: Readonly<Record<string, unknown>> = {
           "title": "15 % auf Gartenmöbel",
           "valueText": "15 %",
           "conditions": "Gilt nicht für reduzierte Artikel.",
-          "endsAt": "2027-02-28T22:59:59.000Z"
+          "endsAt": "2027-02-28T22:59:59.000Z",
+          "revealsNewCode": true
         },
         "offer": {
           "id": "019a8f2e-5c24-713a-86d8-3f1e0a7b4c92",
@@ -530,6 +536,7 @@ export const fixtures: Readonly<Record<string, unknown>> = {
             "conditions": "Ab 80 € Bestellwert. Nicht mit anderen Aktionen kombinierbar.",
             "endsAt": "2027-03-31T21:59:59.000Z",
             "nextRevealAt": "2026-12-23T09:30:00.000Z",
+            "revealsNewCode": false,
             "clickOut": {
               "url": "https://go.verahub.de/c/Z_5x3itlMvapTalKrIRGLVRHZb_y2YHV"
             }
@@ -538,6 +545,7 @@ export const fixtures: Readonly<Record<string, unknown>> = {
             "id": "019a8f2e-6d21-7b53-9e2f-7a3c1d4b8e16",
             "title": "10 % auf alles",
             "valueText": "10 %",
+            "revealsNewCode": true,
             "clickOut": {
               "url": "https://go.verahub.de/c/Dh8iSZK7rqiLRGVHZ0tq5x3pTalKr4Ia"
             }
@@ -586,6 +594,7 @@ export const fixtures: Readonly<Record<string, unknown>> = {
             "title": "5 € auf Kaffee und Espresso",
             "valueText": "5 €",
             "conditions": "Ab 30 € Bestellwert.",
+            "revealsNewCode": true,
             "clickOut": {
               "url": "https://go.verahub.de/c/jiyeDdNN19v15ouhIR34YKrWNnvVr0_8"
             }
@@ -641,6 +650,7 @@ export const fixtures: Readonly<Record<string, unknown>> = {
             "valueText": "15 %",
             "conditions": "Gilt nicht für reduzierte Artikel.",
             "endsAt": "2027-02-28T22:59:59.000Z",
+            "revealsNewCode": true,
             "clickOut": {
               "url": "https://go.verahub.de/c/BWsHzuJYGczcWUvHPfgnW9aMGZZwk2UH"
             }
@@ -698,6 +708,7 @@ export const fixtures: Readonly<Record<string, unknown>> = {
             "id": "019a8f2e-b146-7f97-a5eb-813c6d0a4e9c",
             "title": "20 % auf die neue Kollektion",
             "valueText": "20 %",
+            "revealsNewCode": true,
             "clickOut": {
               "url": "https://go.verahub.de/c/JjP205040czYuNPIH4YpBa0pegW6gJC1"
             }
@@ -734,7 +745,8 @@ export const fixtures: Readonly<Record<string, unknown>> = {
       "title": "5 € auf Kaffee und Espresso",
       "valueText": "5 €",
       "conditions": "Ab 30 € Bestellwert.",
-      "nextRevealAt": "2026-12-23T09:30:00.000Z"
+      "nextRevealAt": "2026-12-23T09:30:00.000Z",
+      "revealsNewCode": false
     },
     "offer": {
       "id": "019a8f2e-4b13-7029-b5c7-2e0d9f6a3b81",
@@ -766,7 +778,8 @@ export const fixtures: Readonly<Record<string, unknown>> = {
       "title": "5 € auf Kaffee und Espresso",
       "valueText": "5 €",
       "conditions": "Ab 30 € Bestellwert.",
-      "nextRevealAt": "2026-12-23T09:30:00.000Z"
+      "nextRevealAt": "2026-12-23T09:30:00.000Z",
+      "revealsNewCode": false
     },
     "offer": {
       "id": "019a8f2e-4b13-7029-b5c7-2e0d9f6a3b81",

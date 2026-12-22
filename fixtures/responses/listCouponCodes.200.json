@@ -15,7 +15,8 @@
         "valueText": "25 %",
         "conditions": "Ab 80 € Bestellwert. Nicht mit anderen Aktionen kombinierbar.",
         "endsAt": "2027-03-31T21:59:59.000Z",
-        "nextRevealAt": "2026-12-23T09:30:00.000Z"
+        "nextRevealAt": "2026-12-23T09:30:00.000Z",
+        "revealsNewCode": false
       },
       "offer": {
         "id": "019a8f2e-3a02-7f18-a4b6-1d9c8e5f2a70",
@@ -52,7 +53,8 @@
         "title": "15 % auf Gartenmöbel",
         "valueText": "15 %",
         "conditions": "Gilt nicht für reduzierte Artikel.",
-        "endsAt": "2027-02-28T22:59:59.000Z"
+        "endsAt": "2027-02-28T22:59:59.000Z",
+        "revealsNewCode": true
       },
       "offer": {
         "id": "019a8f2e-5c24-713a-86d8-3f1e0a7b4c92",

@@ -21,12 +21,13 @@ export interface VeraHubPreviewServerOptions {
   /**
    * What a reveal answers:
    *
-   * - `{ type: "succeed" }`, the default: a coupon the user holds no code of gives them a new one,
-   *   `revealed` with `created: true`. One they hold a code of, such as the sample's coupon with a
-   *   waiting period, answers that code with `created: false`, as a deployment does.
-   * - `{ type: "unavailable", reason }`: every reveal of a coupon the user holds no code of answers
-   *   as if the coupon were unavailable for this reason; one they hold a code of answers that code,
-   *   as on a deployment. `other` answers a refusal this SDK version does not know.
+   * - `{ type: "succeed" }`, the default: a coupon whose `revealsNewCode` is `true` gives a new
+   *   code, `revealed` with `created: true`; any other answers the code the user holds with
+   *   `created: false`.
+   * - `{ type: "unavailable", reason }`: every reveal that would give a new code answers as if the
+   *   coupon were unavailable for this reason, as when it ran out after your screen loaded it; any
+   *   other answers the code the user holds. `other` answers a refusal this SDK version does not
+   *   know.
    * - `{ type: "rateLimited", retryAfter }`: every reveal is refused as one over the user's reveal
    *   limit: it rejects with a `VeraHubError` of the kind `rateLimited` whose `retryAfter` is this
    *   many seconds, rounded up to whole seconds as VeraHub sends it and kept between 1 second and a

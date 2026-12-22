@@ -74,19 +74,19 @@ const client = new VeraHubPreviewServer({ benefitKinds: ["coupon"] }).client;
 
 Reveals answer as on a deployment. The sample user holds a code of the first offer's first coupon,
 and a new code for it comes later (its `nextRevealAt`): revealing it answers
-`{ type: "revealed", couponCode, created: false }` with the held code. Its second coupon gives a
-new code, `created: true`, which is the user's for good: revealing it again answers that code with
+`{ type: "revealed", couponCode, created: false }` with the held code. Its second coupon gives a new
+code, `created: true`, which is the user's for good: revealing it again answers that code with
 `created: false`. The second offer's coupon gives a new code that has a `nextRevealAt` itself, and
-the third's answers a code the user holds that has expired.
+the user holds an expired code of the third's, whose waiting period is over: it gives a new one.
 
 A report of a code answers as on a deployment too: once, and then `alreadyReported` for 24 hours,
 with the code's `codeReport` showing it.
 
-To see your other states, pass options: `reveal: { type: "unavailable", reason: "soldOut" }`
-answers every reveal of a coupon the user holds no code of as unavailable,
-`reveal: { type: "rateLimited", retryAfter: 30 }` refuses every reveal as too many in a short time
-([Errors](#errors)), and `latency` sets the seconds each answer takes. `sentViews` lists the offer
-views the client has sent.
+To see your other states, pass options: `reveal: { type: "unavailable", reason: "soldOut" }` answers
+every reveal that would give a new code as unavailable, as when the coupon ran out after your screen
+loaded it, `reveal: { type: "rateLimited", retryAfter: 30 }` refuses every reveal as too many in a
+short time ([Errors](#errors)), and `latency` sets the seconds each answer takes. `sentViews` lists
+the offer views the client has sent.
 
 For reports, two options show a state your report button reads before any report:
 `report: { type: "notAllowed" }` shows the user's codes, also ones revealed later, as ones that
@@ -223,10 +223,21 @@ that send finishes when a web view's app goes to the background is not yet check
 ## Coupons and coupon codes
 
 An offer carries its `coupons`. A coupon has a `title`, a `valueText`, its `conditions`, an
-`endsAt`, a `clickOut`, and, while the user waits for a new code, `nextRevealAt`. The user gets a
-code of a coupon by revealing it; a `CouponCode` is what one reveal gave them: the `code`, when it
-was revealed and when it expires, its `clickOut`, the `coupon` it came from, and the `offer` (its
-brand, and whether it is still listed).
+`endsAt`, a `clickOut`, whether a reveal gives the user a new code now (`revealsNewCode`), and,
+while they wait for one, `nextRevealAt`. The user gets a code of a coupon by revealing it; a
+`CouponCode` is what one reveal gave them: the `code`, when it was revealed and when it expires, its
+`clickOut`, the `coupon` it came from, and the `offer` (its brand, and whether its detail still
+opens).
+
+`revealsNewCode` decides what to show at a coupon, also at the `coupon` of a code the user holds:
+
+| `revealsNewCode` | `nextRevealAt` | Show                                                                                |
+| ---------------- | -------------- | ----------------------------------------------------------------------------------- |
+| `true`           | `null`         | a button that reveals it: the user's first code, or another one                     |
+| `false`          | a date         | the code they hold, and when a new one comes                                        |
+| `false`          | `null`         | the code they hold, without a button: it is theirs for good, or no new code is left |
+
+It is as of when you loaded the offer or code: load it again once `nextRevealAt` has passed.
 
 Read a code to show it, and reveal only when the user asks for one. The offer's detail carries the
 user's codes from that offer, newest first; `couponCodes()` lists all of them, expired ones
@@ -251,12 +262,11 @@ const firstCodes = await couponCodes.loadNext(); // CouponCode[]
 const one = await client.couponCode(storedId);
 ```
 
-A reveal of a coupon the user holds a code of returns that code, `created: false`: a code they
-keep for good, or their latest while they wait for a new one (`couponCode.coupon.nextRevealAt`).
-So a repeated tap or a retry never gives a second code. Once the waiting period is over, though, a
-reveal gives a new code: that is why a screen that only shows a code reads it instead.
-`reveal(couponId)` reveals by id, such as a coupon code's `coupon.id` once its `nextRevealAt` has
-passed.
+A reveal of a coupon the user holds a code of returns that code, `created: false`: a code they keep
+for good, or their latest while they wait for a new one (`couponCode.coupon.nextRevealAt`). So a
+repeated tap or a retry never gives a second code. Once the waiting period is over, though, a reveal
+gives a new code: that is why a screen that only shows a code reads it instead. `reveal(couponId)`
+reveals by id, such as a coupon code's `coupon.id` when its `revealsNewCode` is `true`.
 
 Every coupon and coupon code carries a click-out. Open its `url` unaltered in the system browser
 or an in-app browser tab, never in a web view or an iframe: on the web a link that opens a new tab

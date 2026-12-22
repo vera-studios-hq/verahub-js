@@ -98,14 +98,63 @@ describe("the preview", () => {
     expect(await client.reveal(offer.coupons[0]!)).toEqual({ ...first, created: false });
   });
 
-  it("shows an expired code, which its coupon still answers", async () => {
+  it("shows an expired code whose coupon gives a new one, once", async () => {
     const { client } = preview();
     const expired = (await client.couponCodes().loadNext())[1]!;
     expect(expired.isExpired).toBe(true);
     expect(expired.expiresAt!.getTime()).toBeLessThan(Date.now());
     expect(expired.codeReport).toEqual({ isAllowed: false, nextReportAt: null });
-    expect(await client.reveal(expired.coupon.id)).toEqual({ type: "revealed", couponCode: expired, created: false });
     expect(await client.reportCouponCode(expired)).toEqual({ type: "expired" });
+    expect(expired.coupon).toMatchObject({ nextRevealAt: null, revealsNewCode: true });
+
+    const next = await client.reveal(expired.coupon.id);
+    if (next.type !== "revealed" || !next.created) {
+      throw new Error(`expected a new code, got ${JSON.stringify(next)}`);
+    }
+    expect(next.couponCode.isExpired).toBe(false);
+    expect(next.couponCode.coupon.revealsNewCode).toBe(false);
+    expect(next.couponCode.coupon.nextRevealAt?.getTime()).toBeGreaterThan(Date.now());
+    const { offer, couponCodes } = await client.offerDetail(expired.offer.id);
+    expect(couponCodes.map((couponCode) => couponCode.id)).toEqual([next.couponCode.id, expired.id]);
+    expect(couponCodes[1]?.coupon).toEqual(next.couponCode.coupon);
+    expect(offer.coupons[0]).toMatchObject({
+      nextRevealAt: next.couponCode.coupon.nextRevealAt,
+      revealsNewCode: false,
+    });
+    expect(await client.reveal(expired.coupon.id)).toEqual({ ...next, created: false });
+  });
+
+  it("says before a reveal whether it gives a new code", async () => {
+    const { client } = preview();
+    const said = async () =>
+      (await client.offers().loadNext()).map((offer) =>
+        offer.coupons.map((coupon) => [coupon.revealsNewCode, coupon.nextRevealAt !== null]),
+      );
+    // Held with a waiting period, not held; not held; held and expired, with a new one ready; not held.
+    expect(await said()).toEqual([
+      [
+        [false, true],
+        [true, false],
+      ],
+      [[true, false]],
+      [[true, false]],
+      [[true, false]],
+    ]);
+    for (const offer of await client.offers().loadNext()) {
+      for (const coupon of offer.coupons) {
+        expect(await client.reveal(coupon)).toMatchObject({ created: coupon.revealsNewCode });
+      }
+    }
+    // Now each is held: for good, or until its waiting period ends.
+    expect(await said()).toEqual([
+      [
+        [false, true],
+        [false, false],
+      ],
+      [[false, true]],
+      [[false, true]],
+      [[false, false]],
+    ]);
   });
 
   it("pages the sample lists by the chosen page size", async () => {

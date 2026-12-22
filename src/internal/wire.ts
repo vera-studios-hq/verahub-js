@@ -163,19 +163,30 @@ function brand(value: unknown, at: string): Brand {
   return { name: string(source, "name", at), logo: image(field(source, "logo"), `${at}.logo`), logoWide };
 }
 
+/**
+ * A coupon's `revealsNewCode`. A VeraHub that does not state it yet answers as in 0.3: whatever is
+ * not waiting may give a new code.
+ */
+function revealsNewCode(source: JsonObject, nextRevealAt: Date | null, at: string): boolean {
+  const stated = field(source, "revealsNewCode");
+  return stated === undefined || stated === null ? nextRevealAt === null : boolean(source, "revealsNewCode", at);
+}
+
 function clickOut(value: unknown, at: string): ClickOut {
   return { url: url(object(value, at), "url", at) };
 }
 
 function coupon(value: unknown, at: string, feedId: string | null): Coupon {
   const source = object(value, at);
+  const nextRevealAt = optionalDate(source, "nextRevealAt", at);
   return {
     id: string(source, "id", at),
     title: string(source, "title", at),
     valueText: string(source, "valueText", at),
     conditions: optionalString(source, "conditions", at),
     endsAt: optionalDate(source, "endsAt", at),
-    nextRevealAt: optionalDate(source, "nextRevealAt", at),
+    nextRevealAt,
+    revealsNewCode: revealsNewCode(source, nextRevealAt, at),
     clickOut: clickOut(field(source, "clickOut"), `${at}.clickOut`),
     feedId,
   };
@@ -213,6 +224,7 @@ export function couponCode(value: unknown, at = "the coupon code"): CouponCode {
   const source = object(value, at);
   const fromCoupon = object(field(source, "coupon"), `${at}.coupon`);
   const fromOffer = object(field(source, "offer"), `${at}.offer`);
+  const nextRevealAt = optionalDate(fromCoupon, "nextRevealAt", `${at}.coupon`);
   return {
     id: string(source, "id", at),
     code: string(source, "code", at),
@@ -226,7 +238,8 @@ export function couponCode(value: unknown, at = "the coupon code"): CouponCode {
       valueText: string(fromCoupon, "valueText", `${at}.coupon`),
       conditions: optionalString(fromCoupon, "conditions", `${at}.coupon`),
       endsAt: optionalDate(fromCoupon, "endsAt", `${at}.coupon`),
-      nextRevealAt: optionalDate(fromCoupon, "nextRevealAt", `${at}.coupon`),
+      nextRevealAt,
+      revealsNewCode: revealsNewCode(fromCoupon, nextRevealAt, `${at}.coupon`),
     },
     offer: {
       id: string(fromOffer, "id", `${at}.offer`),
