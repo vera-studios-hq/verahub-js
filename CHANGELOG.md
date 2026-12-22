@@ -14,6 +14,11 @@ have the same features.
   start expired, and `{ type: "refusedAtReport", refusal }` keeps the codes reportable and answers
   a report with that result (`notAllowed` or `expired`). Without the option, the preview answers as
   before.
+- When your token callback fails during one of the client's own sends, the log names the type of its
+  error only, no longer its text, which could hold the `userId` or a token. Your own calls still
+  reject with it unchanged.
+- A consent or offer views send that VeraHub refused is logged with the answer's status, problem
+  code, and request id, as in the iOS and Android SDKs.
 
 ## 0.3.0
 

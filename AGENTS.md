@@ -104,7 +104,9 @@ a change of behaviour it describes, lands in all three.
   `userId`. A request is named by its method and its API path, offer and coupon code ids
   included, never by its query. An answer the SDK cannot read is named, in the log and in the
   error, by what could not be read (a field, or that the answer is not JSON), never by a value
-  from it or by the parser's text, which can quote one.
+  from it or by the parser's text, which can quote one. A failed background send is named by
+  the answer's status, problem code, and request id, never by its `detail`, and the token
+  callback's own error by its type only, as its text can hold the `userId` or a token.
 
 ## How the TypeScript SDK follows the others
 

@@ -285,8 +285,18 @@ export class EventPipeline {
   }
 }
 
+/**
+ * How the log names a failed send's error. The token callback's own is named by its type only: its
+ * text can hold the `userId` the callback was given, or a token.
+ */
 function describe(error: unknown): string {
-  return error instanceof VeraHubError ? error.toString() : error instanceof Error ? error.message : String(error);
+  if (error instanceof Problem) {
+    return error.message;
+  }
+  if (error instanceof VeraHubError) {
+    return error.toString();
+  }
+  return `the token callback threw ${error instanceof Error ? error.name : typeof error}`;
 }
 
 /** What a failed send means for the next ones. */

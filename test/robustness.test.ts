@@ -22,6 +22,23 @@ describe("ids", () => {
     expect(api.received.every((request) => request.path === "/v1/me/consent")).toBe(true);
   });
 
+  it("counts an id's length in code points", async () => {
+    // Each is one grapheme: a letter with combining marks. The spec's `maxLength` counts code points.
+    const longest = `o${"\u0301".repeat(63)}`;
+    const api = new FakeAPI();
+    api.on("GET", `/v1/me/offers/${longest}`, answers.ok("responses/getOffer.200"));
+    const client = makeClient(api);
+
+    await client.offerDetail(longest);
+    const error = await veraHubError(() => client.offerDetail(`${longest}\u0301`));
+
+    expect(error.kind).toBe("offerNotFound");
+    // The message quotes the id's first 64 code points only.
+    expect(error.message.split("\u0301")).toHaveLength(64);
+    const paths = api.received.map((request) => request.rawPath).filter((path) => path !== "/v1/me/consent");
+    expect(paths).toEqual([`/v1/me/offers/o${"%CC%81".repeat(63)}`]);
+  });
+
   it("sends an id as one path segment", async () => {
     const api = new FakeAPI();
     api.on("GET", "/v1/me/offers/../coupon-codes?x", answers.ok("responses/getOffer.200"));
