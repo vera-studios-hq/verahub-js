@@ -15,16 +15,19 @@ import {
 } from "./support/support.ts";
 
 describe("ids", () => {
-  it.each(["", ".", "..", "x".repeat(65)])("answers offerNotFound without a request for the id %j", async (id) => {
-    const api = new FakeAPI();
-    const client = makeClient(api);
-    expect((await veraHubError(() => client.offerDetail(id))).kind).toBe("offerNotFound");
-    expect(api.received.every((request) => request.path === "/v1/me/consent")).toBe(true);
-  });
+  it.each(["", ".", "..", "x".repeat(65), "\ud800"])(
+    "answers offerNotFound without a request for the id %j",
+    async (id) => {
+      const api = new FakeAPI();
+      const client = makeClient(api);
+      expect((await veraHubError(() => client.offerDetail(id))).kind).toBe("offerNotFound");
+      expect(api.received.every((request) => request.path === "/v1/me/consent")).toBe(true);
+    },
+  );
 
   it("counts an id's length in code points", async () => {
-    // Each is one grapheme: a letter with combining marks. The spec's `maxLength` counts code points.
-    const longest = `o${"\u0301".repeat(63)}`;
+    // One grapheme, and 65 UTF-16 units: the spec's `maxLength` counts code points.
+    const longest = `😀${"\u0301".repeat(63)}`;
     const api = new FakeAPI();
     api.on("GET", `/v1/me/offers/${longest}`, answers.ok("responses/getOffer.200"));
     const client = makeClient(api);
@@ -36,7 +39,7 @@ describe("ids", () => {
     // The message quotes the id's first 64 code points only.
     expect(error.message.split("\u0301")).toHaveLength(64);
     const paths = api.received.map((request) => request.rawPath).filter((path) => path !== "/v1/me/consent");
-    expect(paths).toEqual([`/v1/me/offers/o${"%CC%81".repeat(63)}`]);
+    expect(paths).toEqual([`/v1/me/offers/%F0%9F%98%80${"%CC%81".repeat(63)}`]);
   });
 
   it("sends an id as one path segment", async () => {

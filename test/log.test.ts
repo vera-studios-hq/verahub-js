@@ -60,17 +60,20 @@ describe("the log never contains the userId", () => {
   });
 
   it("when the token callback throws: its error is named by its type only", async () => {
+    class BackendError extends Error {
+      override readonly name = `BackendError(${this.message})`;
+    }
     const log = new LogLines();
     makeClient(new FakeAPI(), {
       userId: USER_ID,
       log,
-      token: (userId) => Promise.reject(new TypeError(`https://backend.invalid/token?user=${userId}`)),
+      token: (userId) => Promise.reject(new BackendError(`https://backend.invalid/token?user=${userId}`)),
     });
 
     await eventually("the failed consent's log line", () => log.lines.length > 0);
 
     expect(log.lines).toEqual([
-      "error [VeraHub] Sending the consent failed; it is sent again later: the token callback threw TypeError",
+      "error [VeraHub] Sending the consent failed; it is sent again later: the token callback threw BackendError",
     ]);
   });
 });

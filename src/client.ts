@@ -3,7 +3,7 @@ import { VeraHubError } from "./errors.ts";
 import { dependenciesOf } from "./internal/dependencies.ts";
 import { EventPipeline } from "./internal/event-pipeline.ts";
 import { Log } from "./internal/log.ts";
-import { checkedId, codePoints, limit, Problem, Session } from "./internal/session.ts";
+import { checkedId, codePoints, hasLoneSurrogate, limit, Problem, Session } from "./internal/session.ts";
 import { ViewTracker } from "./internal/view-tracker.ts";
 import * as wire from "./internal/wire.ts";
 import type {
@@ -365,5 +365,5 @@ function passedFeedId(feedId: string | null | undefined): string | null {
     return null;
   }
   const length = codePoints(feedId);
-  return length >= 1 && length <= 64 ? feedId : null;
+  return length >= 1 && length <= 64 && !hasLoneSurrogate(feedId) ? feedId : null;
 }

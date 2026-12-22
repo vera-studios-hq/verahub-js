@@ -296,7 +296,10 @@ function describe(error: unknown): string {
   if (error instanceof VeraHubError) {
     return error.toString();
   }
-  return `the token callback threw ${error instanceof Error ? error.name : typeof error}`;
+  // Not the error's `name`, which any instance can set to any text.
+  const type: unknown =
+    error instanceof Error && typeof error.constructor === "function" ? error.constructor.name : null;
+  return `the token callback threw ${typeof type === "string" && type !== "" ? type : typeof error}`;
 }
 
 /** What a failed send means for the next ones. */

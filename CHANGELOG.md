@@ -19,6 +19,9 @@ have the same features.
   reject with it unchanged.
 - A consent or offer views send that VeraHub refused is logged with the answer's status, problem
   code, and request id, as in the iOS and Android SDKs.
+- An id with half of a surrogate pair is refused as `offerNotFound`, `couponNotFound`, or
+  `couponCodeNotFound`, as any other id VeraHub cannot have, no longer with a `URIError`; a
+  `feedId` with one is left out.
 
 ## 0.3.0
 
