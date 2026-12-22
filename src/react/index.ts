@@ -98,13 +98,26 @@ export function useVeraHub(): VeraHubClient | null {
   return useContext(VeraHubContext);
 }
 
+/** The state of a list no page of which this component has loaded; no list is one still to come. */
+function startOf<Item>(list: PagedList<Item> | null): Omit<PagedListState<Item>, "loadNext"> & {
+  readonly list: PagedList<Item> | null;
+} {
+  return {
+    list,
+    items: list?.items ?? [],
+    isComplete: list?.isComplete ?? false,
+    isLoading: list === null || loading.has(list) || (list.items.length === 0 && !list.isComplete),
+    error: undefined,
+  };
+}
+
 /** A {@link PagedList}'s state for rendering, from {@link usePagedList}. */
 export interface PagedListState<Item> {
   /** Every item loaded so far, in order. */
   readonly items: readonly Item[];
   /** Whether every page has been loaded. */
   readonly isComplete: boolean;
-  /** Whether a page is loading. */
+  /** Whether a page is loading, or, without a list, still to come: there is no client yet. */
   readonly isLoading: boolean;
   /** Why the last page failed to load, if it did; the next `loadNext()` tries it again. */
   readonly error: unknown;
@@ -120,26 +133,20 @@ export interface PagedListState<Item> {
  * ```tsx
  * const client = useVeraHub();
  * const list = useMemo(() => client?.offers({ category }) ?? null, [client, category]);
- * const { items, isLoading, loadNext } = usePagedList(list);
+ * const { items, isLoading, isComplete, loadNext } = usePagedList(list);
+ * const isEmpty = isComplete && items.length === 0;
  * ```
+ *
+ * `null` stands for a list still to come, as while {@link useVeraHubClient} creates the client: it
+ * is loading. While no user is signed in, show something else instead.
  */
 export function usePagedList<Item>(list: PagedList<Item> | null): PagedListState<Item> {
-  const [state, setState] = useState<{
-    readonly list: PagedList<Item> | null;
-    readonly items: readonly Item[];
-    readonly isComplete: boolean;
-    readonly isLoading: boolean;
-    readonly error: unknown;
-  }>({ list, items: [], isComplete: false, isLoading: false, error: undefined });
+  const [state, setState] = useState(() => startOf(list));
   const current = useRef(list);
   current.current = list;
 
   const load = useCallback((target: PagedList<Item>) => {
-    setState((before) =>
-      before.list === target
-        ? { ...before, isLoading: true }
-        : { list: target, items: target.items, isComplete: target.isComplete, isLoading: true, error: undefined },
-    );
+    setState((before) => ({ ...(before.list === target ? before : startOf(target)), isLoading: true }));
     loadOnce(target).then(
       () => {
         // An answer for a list the component no longer shows is dropped.
@@ -164,13 +171,12 @@ export function usePagedList<Item>(list: PagedList<Item> | null): PagedListState
   }, []);
 
   useEffect(() => {
-    if (list === null) {
-      setState({ list, items: [], isComplete: false, isLoading: false, error: undefined });
-    } else if (loading.has(list) || (list.items.length === 0 && !list.isComplete)) {
+    const start = startOf(list);
+    if (list !== null && start.isLoading) {
       // A page under way, such as one another component or an earlier mount started, is waited for.
       load(list);
     } else {
-      setState({ list, items: list.items, isComplete: list.isComplete, isLoading: false, error: undefined });
+      setState(start);
     }
   }, [list, load]);
 
@@ -182,8 +188,7 @@ export function usePagedList<Item>(list: PagedList<Item> | null): PagedListState
   }, [load]);
 
   // Before the effect for a new list has run, the state still holds the old one's items.
-  const shown =
-    state.list === list ? state : { items: [], isComplete: false, isLoading: list !== null, error: undefined };
+  const shown = state.list === list ? state : startOf(list);
   return { items: shown.items, isComplete: shown.isComplete, isLoading: shown.isLoading, error: shown.error, loadNext };
 }
 

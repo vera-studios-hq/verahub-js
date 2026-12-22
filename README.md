@@ -35,7 +35,8 @@ The package is ES modules only; every current bundler, Metro included, reads the
 ## Build a screen on sample data
 
 `VeraHubPreviewServer` stands in for VeraHub: its `client` answers from sample offers, categories,
-and coupon codes, with no network and no token. Its codes start with `PREVIEW-` and work in no shop.
+and coupon codes, with no network and no token. Its codes start with `PREVIEW-` and work in no shop,
+and its images are placeholders in the sizes VeraHub serves, as data URLs.
 
 ```tsx
 import type { Offer, VeraHubClient } from "@vera-studios/verahub";
@@ -51,6 +52,8 @@ function OfferList({ client }: { client: VeraHubClient }) {
       {items.map((offer) => (
         <OfferCard key={offer.id} client={client} offer={offer} />
       ))}
+      {isLoading && <li>Loading…</li>}
+      {isComplete && items.length === 0 && <li>No offers right now.</li>}
       {!isComplete && !isLoading && <button onClick={loadNext}>More</button>}
     </ul>
   );
@@ -77,7 +80,7 @@ new code, `created: true`, which is the user's for good: revealing it again answ
 the third's answers a code the user holds that has expired.
 
 A report of a code answers as on a deployment too: once, and then `alreadyReported` for 24 hours,
-with the code's `codeReport` showing it; a comment VeraHub would refuse rejects as `unexpected`.
+with the code's `codeReport` showing it.
 
 To see your other states, pass options: `reveal: { type: "unavailable", reason: "soldOut" }`
 answers every reveal of a coupon the user holds no code of as unavailable,
@@ -124,6 +127,9 @@ const client = new VeraHubClient({
   VeraHub says the token expired, and again, with growing pauses for its own background sends,
   after VeraHub refused a token or the callback failed. Every request names the `userId`, and
   VeraHub refuses a token of another user, so one user never sees another's codes.
+- The client keeps the token in memory only, so a web app asks your callback once per page load.
+  Get a new token from VeraHub each time and do not cache it on your backend: when VeraHub refused
+  a token, the next call of your callback replaces it.
 - An error your callback throws is rethrown by the call that needed the token. A value that cannot
   be a token, not a string, empty, or with a character a header cannot carry (a trailing newline
   from a plain-text answer, say), is never sent: the call fails as `misconfigured` without the
@@ -196,7 +202,9 @@ A `CategorySummary` has a `key` (what `offers({ category })` takes), a German `n
 `offers` and `couponCodes` take a `pageSize` of 1 to 100; without one, a page holds up to 50. A
 smaller size counts as 1, a larger one as 100, and every page of a list asks for its first page's
 size. `usePagedList(list)` renders a list in React: it loads the first page and the next on
-`loadNext()`; pass a new list (`useMemo`) to start a new feed load.
+`loadNext()`; pass a new list (`useMemo`) to start a new feed load. Pass `null` while there is no
+client yet: it is loading, as a list whose first page is. A list is empty once it `isComplete`
+without items; while no user is signed in, show something else instead of the list.
 
 Report each offer of a list with `client.offerBecameVisible(offer)` and
 `client.offerBecameHidden(offer)`: visible when at least half of it is on screen, hidden when less
@@ -250,10 +258,10 @@ reveal gives a new code: that is why a screen that only shows a code reads it in
 passed.
 
 Every coupon and coupon code carries a click-out. Open its `url` unaltered in the system browser
-or an in-app browser tab, never in a web view or an iframe: on the web a new tab
-(`window.open(url, "_blank", "noopener")`); in Capacitor the Browser plugin, in React Native
-`Linking.openURL` or an in-app browser (neither checked yet). Do not store it: use the one that
-comes with the offer or code each time you load it.
+or an in-app browser tab, never in a web view or an iframe: on the web a link that opens a new tab
+(`<a href={url} target="_blank" rel="noopener">`), as browsers can block `window.open`; in
+Capacitor the Browser plugin, in React Native `Linking.openURL` or an in-app browser (neither
+checked yet). Do not store it: use the one that comes with the offer or code each time you load it.
 
 ### Report a code that did not work
 
@@ -291,13 +299,11 @@ says whether a report is allowed now and, after one, `nextReportAt`; read it aga
 after a report. It is `null` when VeraHub's answer did not carry it, or carried one this SDK
 version cannot read.
 
-A comment holds up to 500 Unicode code points (`[...comment].length`) as you pass it, and its only
-allowed control character is the line feed: tabs, carriage returns (so `\r\n`), and other control
-characters are refused. VeraHub refuses a comment that breaks these rules, and the call rejects as
-`unexpected`, so limit and clean the text field before you pass it: shorten it with
-`Array.from(comment).slice(0, 500).join("")`, not `comment.slice(0, 500)`, which can split a
-character in two. A comment that is not a string is never sent: the call rejects as `unexpected`.
-VeraHub stores the comment trimmed, and a blank one as none.
+Pass the comment as the user typed it. VeraHub takes up to 500 Unicode code points
+(`[...comment].length`), and the SDK sends the first 500: limit your text field, so the user sees
+where the comment ends. The SDK sends line breaks as line feeds and any other control character,
+such as a tab, as a space. A comment that is not a string is never sent: the call rejects as
+`unexpected`. VeraHub stores the comment trimmed, and a blank one as none.
 `reportCouponCode(couponCodeId, comment)` reports by id; an id the user holds no code with rejects
 as `couponCodeNotFound`.
 
@@ -321,9 +327,13 @@ Calls reject with a `VeraHubError`; branch on its `kind`:
 | `misconfigured`      | An invalid `userId`, no benefit kinds, an unusable token, or no `fetch`.                            |
 | `unexpected`         | An answer this SDK version does not understand (quote the request id), or a value it will not send. |
 
-Its `message` is for developers; show users your own words. An error your token callback throws is
-rethrown unchanged. A reveal that gives no code is a result, not an error, and so is a report that
-VeraHub did not store.
+After `noConnection`, `serviceUnavailable`, and `rateLimited`, the user can try again; the SDK has
+already retried what can pass by itself. `misconfigured`, `userMismatch`, and `unexpected` are for
+you to look into: show users a general text, as for a kind you do not know.
+
+An error's `message` is for developers; show users your own words. An error your token callback
+throws is rethrown unchanged. A reveal that gives no code is a result, not an error, and so is a
+report that VeraHub did not store.
 
 A client whose user was deleted answers `userDeleted` until its token expires, within 60 minutes.
 The next token your backend issues for that `userId`, to this client or a new one, starts a new

@@ -137,7 +137,13 @@ export function readable<Item>(
 
 function image(value: unknown, at: string): RemoteImage {
   const source = object(value, at);
-  return { url: url(source, "url", at), width: integer(source, "width", at), height: integer(source, "height", at) };
+  // The preview's sample images are data URLs, so they show without a network.
+  const isInline = string(source, "url", at).startsWith("data:image/");
+  return {
+    url: isInline ? string(source, "url", at) : url(source, "url", at),
+    width: integer(source, "width", at),
+    height: integer(source, "height", at),
+  };
 }
 
 function brand(value: unknown, at: string): Brand {

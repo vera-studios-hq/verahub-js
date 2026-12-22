@@ -185,9 +185,49 @@ describe("usePagedList", () => {
     expect(result.current.error).toBeUndefined();
   });
 
-  it("shows nothing for no list", () => {
-    const { result } = renderHook(() => usePagedList(null));
-    expect(result.current).toMatchObject({ items: [], isComplete: false, isLoading: false });
+  it("is loading in every render until the client exists and the first page arrived", async () => {
+    const client = makeClient(pagedAPI());
+    const renders: { items: number; isLoading: boolean }[] = [];
+    const { result, rerender } = renderHook(
+      (props: { client: VeraHubClient | null }) => {
+        const state = usePagedList(useMemo(() => props.client?.offers() ?? null, [props.client]));
+        renders.push({ items: state.items.length, isLoading: state.isLoading });
+        return state;
+      },
+      { initialProps: { client: null as VeraHubClient | null } },
+    );
+    expect(result.current).toMatchObject({ items: [], isComplete: false, isLoading: true });
+    rerender({ client });
+    await waitFor(() => expect(result.current.items).toHaveLength(2));
+    expect(renders.filter(({ items, isLoading }) => items === 0 && !isLoading)).toEqual([]);
+
+    // Without a client again, such as after a sign-out, the old user's items are gone.
+    rerender({ client: null });
+    expect(result.current).toMatchObject({ items: [], isComplete: false, isLoading: true });
+  });
+
+  it("is loading in the first render of a list whose first page is not loaded", async () => {
+    const list = makeClient(pagedAPI()).offers();
+    const renders: boolean[] = [];
+    const { result } = renderHook(() => {
+      const state = usePagedList(list);
+      renders.push(state.isLoading);
+      return state;
+    });
+    expect(renders[0]).toBe(true);
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+  });
+
+  it("shows a loaded list's items in the first render", async () => {
+    const list = makeClient(pagedAPI()).offers();
+    await list.loadNext();
+    const renders: number[] = [];
+    renderHook(() => {
+      const state = usePagedList(list);
+      renders.push(state.items.length);
+      return state;
+    });
+    expect(renders[0]).toBe(2);
   });
 });
 

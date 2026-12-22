@@ -20,6 +20,9 @@ What the SDK is: [README.md](README.md). This file covers how it is built.
 - `fixtures/`: JSON taken from the spec's examples, which every SDK must parse: `responses/`
   (`<operationId>.<status>.json`), `requests/` (`<operationId>.json`), and `problems/`
   (`<code>.json`). Never edit them by hand.
+- `sample-images/`: one picture per image size of the spec (`<width>x<height>.png`), the same in
+  every SDK. `scripts/fixtures` puts them into the preview's copy of the fixtures as data URLs, so
+  the preview shows its images without a network, and fails for a size without one.
 
 ## The spec and the fixtures
 
@@ -64,6 +67,8 @@ a change of behaviour it describes, lands in all three.
 - Requests carry only the query parameters and fields the spec names, and leave an optional field
   out instead of sending `null`; the API refuses unknown ones with `400`. The tests' fake API
   checks every request against `spec/publisher.json`.
+- A report's comment is sent as the API takes it, never refused for its form: line breaks as line
+  feeds, any other control character as a space, and the first 500 code points.
 - The token is refreshed only after `401` `user-token-expired`, once per request, with one call
   of the callback for concurrent requests. A signed-out client returns nothing, also for answers
   that arrive after the sign-out.

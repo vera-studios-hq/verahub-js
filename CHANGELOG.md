@@ -8,6 +8,15 @@ have the same features.
 
 ## Unreleased
 
+- A report's comment is sent as VeraHub takes it: line breaks as line feeds, any other control
+  character as a space, and the first 500 Unicode code points. Such a comment rejected as
+  `unexpected` before, also in the preview. Your own cleaning still works, and you can drop it.
+- The preview's images load: each is a placeholder in the size VeraHub serves, as a data URL. The
+  URLs of before did not resolve.
+- `usePagedList` is loading (`isLoading`) while its list is `null`, and in the first render of a list
+  whose first page is not loaded, so "no offers" no longer shows for a moment. A screen that passes
+  `null` for good, such as while no user is signed in, now stays loading: show something else there.
+  A list that has pages shows them in the first render.
 - The preview has more sample data: four offers across categories, one without a subline and a wide
   logo, category counts that match them, a coupon whose new code comes with a `nextRevealAt`, and an
   expired coupon code. Every sample offer opens, and every sample coupon can be revealed. The first
