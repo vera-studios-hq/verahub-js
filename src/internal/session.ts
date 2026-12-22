@@ -61,7 +61,8 @@ export class Problem extends Error {
     /** The problem's JSON, for a call that reads a problem's extension. */
     readonly body: string,
   ) {
-    super(`VeraHub answered ${String(status)}${code === null ? "" : ` ${code}`}`);
+    // How a log names the problem: never by its body or `detail`.
+    super(`HTTP ${String(status)} ${code ?? "-"} [request ${requestId ?? "-"}]`);
     this.name = "Problem";
   }
 }
@@ -341,8 +342,13 @@ export function codePoints(text: string): number {
   return Array.from(text).length;
 }
 
+/** Whether `text` holds half of a surrogate pair, which is no character and cannot be encoded in a URL. */
+export function hasLoneSurrogate(text: string): boolean {
+  return /[\ud800-\udfff]/u.test(text);
+}
+
 /**
- * An id as a request names it: 1 to 64 characters and, in a path, not `.` or `..`, so an id from a
+ * An id as a request names it: 1 to 64 code points and, in a path, not `.` or `..`, so an id from a
  * deep link reaches no other route. Any other is one VeraHub does not have, thrown as `kind`.
  */
 export function checkedId(
@@ -351,7 +357,13 @@ export function checkedId(
   inPath = true,
 ): string {
   const thing = kind === "couponNotFound" ? "coupon" : kind === "couponCodeNotFound" ? "coupon code" : "offer";
-  if (typeof id !== "string" || codePoints(id) < 1 || codePoints(id) > 64 || (inPath && (id === "." || id === ".."))) {
+  if (
+    typeof id !== "string" ||
+    codePoints(id) < 1 ||
+    codePoints(id) > 64 ||
+    hasLoneSurrogate(id) ||
+    (inPath && (id === "." || id === ".."))
+  ) {
     const shown = typeof id === "string" ? Array.from(id).slice(0, 64).join("") : String(id);
     throw new VeraHubError(kind, `No ${thing} has the id "${shown}".`);
   }

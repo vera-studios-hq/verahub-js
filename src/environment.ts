@@ -17,8 +17,8 @@ export const VeraHubEnvironment = {
 
 /**
  * How much the SDK logs to the console, each line starting with `[VeraHub]`. The SDK never writes a
- * token, a code, or the `userId` to the log; a failure of your token callback is logged with its
- * message.
+ * token, a code, or the `userId` to the log; a failure of your token callback is logged by its
+ * type only, as its message can hold the `userId` or a token.
  *
  * - `off`: nothing, the default.
  * - `error`: failed requests and dropped views.

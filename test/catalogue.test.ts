@@ -106,7 +106,7 @@ describe("the catalogue", () => {
     api.on("GET", "/v1/me/offers/o-1", answers.ok("responses/getOffer.200"));
     const client = makeClient(api);
     // VeraHub takes up to 64 code points: 40 "é" written as e and a combining accent are 80.
-    const leftOut = [null, undefined, "", "a".repeat(65), "ä".repeat(65), "e\u0301".repeat(40)];
+    const leftOut = [null, undefined, "", "a".repeat(65), "ä".repeat(65), "e\u0301".repeat(40), "\ud800"];
     for (const feedId of leftOut) {
       expect((await client.offerDetail("o-1", feedId)).offer.feedId).toBeNull();
     }

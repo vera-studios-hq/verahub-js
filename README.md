@@ -332,8 +332,9 @@ and the error's `retryAfter` says how many seconds to wait. After many reveals i
 kind is `rateLimited` and the wait can be up to a minute, so tell the user when they can try again.
 
 To see what the SDK does, pass `logLevel: "info"` (or `"debug"`) and filter the console for
-`[VeraHub]`. The SDK never logs a token or a code; it names each request by its path, offer and
-coupon code ids included, so keep logging off in the app you release.
+`[VeraHub]`. The SDK never logs a token, a code, a report's comment, or the `userId`; it names
+each request by its path, offer and coupon code ids included, so keep logging off in the app you
+release.
 
 ## Versions
 
