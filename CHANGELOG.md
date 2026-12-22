@@ -9,8 +9,7 @@ have the same features.
 ## 0.4.0
 
 Your app can tell whether a user gets another code of a coupon, and the preview shows more of the
-states your screens need. Code written for 0.3.0 builds and
-runs, with two things to check:
+states your screens need. Code written for 0.3.0 builds and runs, with three things to check:
 
 - `usePagedList` is loading (`isLoading`) while its list is `null`, and in the first render of a list
   whose first page is not loaded, so "no offers" no longer shows for a moment. A screen that passes
@@ -18,6 +17,8 @@ runs, with two things to check:
   now stays loading: show something else there. A list that has pages shows them in the first
   render.
 - A `Coupon` or `CouponCode` your code builds itself, such as a test double, needs `revealsNewCode`.
+- A test on the preview's sample data that counts its offers or coupon codes, or expects every code
+  the user holds to be current, needs adjusting: there is more of it, as listed below.
 
 What is new:
 
@@ -31,16 +32,15 @@ What is new:
   longer that a coupon of the offer can still be had. This comes from VeraHub and reaches apps with
   0.3 too.
 - A report's comment is sent as VeraHub takes it: line breaks as line feeds, any other control
-  character as a space, and the first 500 Unicode code points. Such a comment rejected as
+  character as a space, and the first 500 Unicode code points. Such a comment was rejected as
   `unexpected` before, also in the preview. Your own cleaning still works, and you can drop it.
 - The preview has more sample data: four offers across categories, one without a subline and a wide
   logo, category counts that match them, a coupon whose new code comes with a `nextRevealAt`, and an
   expired coupon code whose coupon gives a new one. Every sample offer opens, and every sample
-  coupon can be revealed. The first offer and its coupons are as before; a test that counts the
-  sample's offers or coupon codes, or expects every code the user holds to be current, needs
-  adjusting.
+  coupon can be revealed. The first offer and its coupons are as before.
 - The preview's images load: each is a placeholder in the size VeraHub serves, as a data URL. The
-  URLs of before did not resolve.
+  URLs of before did not resolve. A Content Security Policy where you use the preview needs `data:`
+  in its `img-src`.
 - The preview can show a code that cannot be reported, an expired code, and a refused report: its
   options take `report`, a `CodeReportBehaviour`. `{ type: "notAllowed" }` shows the user's codes
   as ones that cannot be reported, `{ type: "expired" }` shows the codes the user holds at the
