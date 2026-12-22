@@ -75,6 +75,18 @@ describe("a category", () => {
     // No category has such a key, so the request breaks the spec on purpose.
     expect(api.violations.splice(0)).toHaveLength(1);
   });
+
+  it("that untyped JavaScript passes as a number is VeraHub's to refuse, not a TypeError", async () => {
+    const api = new FakeAPI();
+    api.on("GET", "/v1/me/offers", answers.problem("request-invalid"));
+    const error = await veraHubError(() =>
+      makeClient(api)
+        .offers({ category: 5 as unknown as string })
+        .loadNext(),
+    );
+    expect(error.status).toBe(400);
+    expect(api.receivedOf("GET", "/v1/me/offers")[0]?.query["category"]).toEqual(["5"]);
+  });
 });
 
 describe("lenient lists", () => {
